@@ -1,0 +1,30 @@
+packages:
+  - apps/*
+  - packages/*
+
+catalogMode: prefer
+
+catalog:
+  '@solidjs/vite-plugin': ^3.0.1
+  '@solidjs/web': ^2.0.5
+  '@types/node': ^24
+  '@types/react': ^19.3.3
+  '@types/react-dom': ^19.3.0
+  '@vitejs/plugin-react': ^6.3.1
+  '@vitejs/plugin-vue': ^6.1.1
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  solid-js: ^2.0.5
+  vue: ^3.5.46
+  typescript: ^7.0.2
+  vite: npm:@voidzero-dev/vite-plus-core@1.6.0
+  vite-plus: 1.6.0
+  happy-dom: ^21.0.4
+  '@changesets/cli': ^3.2.0
+overrides:
+  vite@*: 'catalog:'
+peerDependencyRules:
+  allowAny:
+    - vite
+  allowedVersions:
+    vite: '*'

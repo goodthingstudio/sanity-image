@@ -1,0 +1,26 @@
+{
+  "name": "sanity-image",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "ready": "vp check && vp run -r test && vp run -r build && node scripts/check-packages.mjs",
+    "check:packages": "node scripts/check-packages.mjs",
+    "changeset": "changeset",
+    "release": "vp run ready && changeset publish",
+    "prepare": "vp config"
+  },
+  "devDependencies": {
+    "@changesets/cli": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.23.0",
+      "onFail": "download"
+    }
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}
