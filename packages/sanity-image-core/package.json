@@ -1,0 +1,57 @@
+{
+  "name": "sanity-image-core",
+  "version": "0.1.0",
+  "description": "Responsive Sanity images for plain JavaScript.",
+  "keywords": [
+    "crop",
+    "hotspot",
+    "image",
+    "sanity",
+    "srcset"
+  ],
+  "homepage": "https://github.com/goodthingstudio/sanity-image/tree/main/packages/sanity-image-core#readme",
+  "bugs": "https://github.com/goodthingstudio/sanity-image/issues",
+  "license": "MIT",
+  "author": "Goodthing Studio",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/goodthingstudio/sanity-image.git",
+    "directory": "packages/sanity-image-core"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "sanity-image-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "dev": "vp pack --watch",
+    "test": "vp test",
+    "test:cdn": "node test/cdn-check.ts",
+    "prepublishOnly": "vp run build"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
