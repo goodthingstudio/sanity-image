@@ -1,0 +1,68 @@
+{
+  "name": "react-sanity-image",
+  "version": "0.1.0",
+  "description": "Responsive Sanity images for React.",
+  "keywords": [
+    "crop",
+    "hotspot",
+    "image",
+    "react",
+    "sanity",
+    "srcset"
+  ],
+  "homepage": "https://github.com/goodthingstudio/sanity-image/tree/main/packages/react-sanity-image#readme",
+  "bugs": "https://github.com/goodthingstudio/sanity-image/issues",
+  "license": "MIT",
+  "author": "Goodthing Studio",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/goodthingstudio/sanity-image.git",
+    "directory": "packages/react-sanity-image"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "sanity-image-source": "./src/index.tsx",
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "dev": "vp pack --watch",
+    "test": "vp test",
+    "prepublishOnly": "vp run build"
+  },
+  "dependencies": {
+    "sanity-image-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "happy-dom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  }
+}
