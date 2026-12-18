@@ -1,0 +1,69 @@
+{
+  "name": "solid-sanity-image",
+  "version": "0.1.0",
+  "description": "Responsive Sanity images for Solid.",
+  "keywords": [
+    "crop",
+    "hotspot",
+    "image",
+    "sanity",
+    "solid",
+    "srcset"
+  ],
+  "homepage": "https://github.com/goodthingstudio/sanity-image/tree/main/packages/solid-sanity-image#readme",
+  "bugs": "https://github.com/goodthingstudio/sanity-image/issues",
+  "license": "MIT",
+  "author": "Goodthing Studio",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/goodthingstudio/sanity-image.git",
+    "directory": "packages/solid-sanity-image"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "sanity-image-source": "./src/index.ts",
+      "types": "./dist/index.d.mts",
+      "solid": "./dist/solid.jsx",
+      "default": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "solid": "./dist/solid.jsx",
+        "default": "./dist/index.mjs"
+      },
+      "./package.json": "./package.json"
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "dev": "vp pack --watch",
+    "test": "vp test",
+    "prepublishOnly": "vp run build"
+  },
+  "dependencies": {
+    "sanity-image-core": "workspace:*"
+  },
+  "devDependencies": {
+    "@solidjs/web": "catalog:",
+    "@types/node": "catalog:",
+    "happy-dom": "catalog:",
+    "solid-js": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "peerDependencies": {
+    "@solidjs/web": "^2.0.0",
+    "solid-js": "^2.0.0"
+  }
+}
