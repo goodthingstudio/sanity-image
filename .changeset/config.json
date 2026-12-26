@@ -1,0 +1,7 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
+  "access": "public",
+  "baseBranch": "main",
+  "fixed": [["sanity-image-core", "react-sanity-image", "solid-sanity-image", "vue-sanity-image"]],
+  "ignore": ["playground-react", "playground-solid", "playground-vue"]
+}
