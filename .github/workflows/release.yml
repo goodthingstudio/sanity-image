@@ -1,0 +1,98 @@
+name: Release
+
+# With changesets on main, opens or updates a “Version Packages” pull request. Once that’s merged,
+# publishes the new versions to npm.
+#
+# Only runs by hand until the first release, so pushing doesn’t publish. To release on every push
+# to main, replace `workflow_dispatch` with `push: { branches: [main] }`.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  select-mode:
+    # Don’t run on forks, or on other branches.
+    if: github.repository == 'goodthingstudio/sanity-image' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.select-mode.outputs.mode }}
+      publish-plan-artifact-id: ${{ steps.select-mode.outputs.publish-plan-artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version: '24'
+
+      - id: select-mode
+        uses: changesets/action/select-mode@v2.2.0
+
+  version:
+    needs: select-mode
+    if: needs.select-mode.outputs.mode == 'version'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version: '24'
+
+      - uses: changesets/action/version@v2.2.0
+
+  pack:
+    needs: select-mode
+    if: needs.select-mode.outputs.mode == 'publish'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      pack-dir-artifact-id: ${{ steps.pack.outputs.pack-dir-artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version: '24'
+
+      - name: Check, test and build
+        run: vp run ready
+
+      - id: pack
+        uses: changesets/action/pack@v2.2.0
+        with:
+          publish-plan-artifact-id: ${{ needs.select-mode.outputs.publish-plan-artifact-id }}
+
+  publish:
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Tags and GitHub releases
+      id-token: write # npm trusted publishing
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version: '24'
+
+      - uses: changesets/action/publish@v2.2.0
+        with:
+          pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
