@@ -352,12 +352,12 @@ describe('getImageUrl', () => {
 })
 
 describe('warnings', () => {
-  it("warns when src isn't a Sanity image", () => {
+  it("warns when an asset ID isn't a valid Sanity image ID", () => {
     expect(getImageAttrs({ src: { asset: { _ref: '/logo.png' } } })).toBeUndefined()
     expect(getImageAttrs({ src: { asset: { _ref: 'image-bad' } } })).toBeUndefined()
     expect(messages()).toEqual([
-      expect.stringContaining('Skipped "/logo.png"'),
-      expect.stringContaining('Skipped "image-bad"'),
+      expect.stringContaining('Skipped "/logo.png": not a valid Sanity image asset ID.'),
+      expect.stringContaining('Skipped "image-bad": not a valid Sanity image asset ID.'),
     ])
   })
 
@@ -366,8 +366,16 @@ describe('warnings', () => {
     expect(getImageAttrs({ src: url as never })).toBeUndefined()
     expect(getImageAttrs({ src: { asset: { url: `${url}?w=1` } } as never })).toBeUndefined()
     expect(messages()).toEqual([
-      expect.stringContaining(`Skipped "${url}": \`src\` needs an image field.`),
-      expect.stringContaining(`Skipped "${url}?w=1"`),
+      expect.stringContaining(`Skipped "${url}": URLs aren't supported.`),
+      expect.stringContaining(`Skipped "${url}?w=1": URLs aren't supported.`),
+    ])
+  })
+
+  it('truncates long references such as data URIs', () => {
+    const dataUri = `data:image/png;base64,${'A'.repeat(200)}`
+    expect(getImageAttrs({ src: dataUri as never })).toBeUndefined()
+    expect(messages()).toEqual([
+      expect.stringContaining(`Skipped "${dataUri.slice(0, 120)}…": URLs aren't supported.`),
     ])
   })
 
@@ -375,7 +383,9 @@ describe('warnings', () => {
     // The types don’t allow this.
     expect(getImageAttrs({ src: id as never })).toBeUndefined()
     expect(messages()).toEqual([
-      expect.stringContaining('For an asset ID, pass `{ asset: { _ref: id } }`.'),
+      expect.stringContaining(
+        `Skipped "${id}": expected an image field, not an asset ID. Pass \`{ asset: { _ref: id } }\`.`,
+      ),
     ])
   })
 
@@ -384,7 +394,7 @@ describe('warnings', () => {
     expect(getImageAttrs({ src: { _ref: id } as never })).toBeUndefined()
     expect(getImageAttrs({ src: { asset: { metadata: {} } } as never })).toBeUndefined()
     expect(messages()).toEqual([
-      expect.stringContaining('Pass `image`, not `image.asset`.'),
+      expect.stringContaining(`Skipped "${id}": expected an image field, not \`image.asset\`.`),
       expect.stringContaining('its `asset` has no `_id` or `_ref`'),
     ])
   })

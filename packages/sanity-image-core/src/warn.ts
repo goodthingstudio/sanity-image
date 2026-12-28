@@ -2,28 +2,47 @@
  * Warns about likely mistakes, in development only.
  */
 
+import { parseAssetId } from './image.ts'
 import type { ImageValue } from './image.ts'
 
 /** Shape of common invalid inputs (like `image.asset` or `{ asset: { url } }`), read for dev warnings. */
-type UntypedAsset = {
-  _ref?: string | null | undefined
-  _id?: string | null | undefined
-  url?: string | null | undefined
-}
+type UntypedAsset = { _ref?: unknown; _id?: unknown; url?: unknown }
 
 const warned = new Set<string>()
 
-function emit(problem: 'no-id'): void
-function emit(problem: 'not-image' | 'no-preview', reference: string): void
-function emit(problem: 'no-id' | 'not-image' | 'no-preview', reference?: string): void {
-  const message = {
-    'no-id': 'Skipped an image: its `asset` has no `_id` or `_ref`, so add one to your query.',
-    'not-image': `Skipped "${reference}": \`src\` needs an image field. Pass \`image\`, not \`image.asset\`. For an asset ID, pass \`{ asset: { _ref: id } }\`. URLs don't work, so query \`asset\` instead of its URL, and use a plain <img> for images that aren't from Sanity.`,
-    'no-preview': `No placeholder for "${reference}": query its preview with \`asset->{ _id, metadata { lqip, isOpaque } }\`.`,
-  }[problem]
+const nonEmptyString = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
+const truncate = (value: string) => (value.length > 120 ? `${value.slice(0, 120)}…` : value)
+const urlWarning = (url: string) =>
+  `Skipped "${truncate(url)}": URLs aren't supported. Query \`asset\` instead of its URL, or use a plain <img> for non-Sanity images.`
+
+function warnOnce(message: string): void {
   if (warned.has(message)) return
   warned.add(message)
   console.warn(`[sanity-image] ${message}`)
+}
+
+function describeInvalidImage(src: ImageValue): string | undefined {
+  if (!src) return undefined
+  if (typeof src === 'string') {
+    return parseAssetId(src)
+      ? `Skipped "${truncate(src)}": expected an image field, not an asset ID. Pass \`{ asset: { _ref: id } }\`.`
+      : urlWarning(src)
+  }
+
+  const { asset } = src
+  const target: UntypedAsset = asset === undefined ? (src as UntypedAsset) : (asset ?? {})
+  const id = nonEmptyString(target._ref) ?? nonEmptyString(target._id)
+  if (id) {
+    return asset === undefined
+      ? `Skipped "${truncate(id)}": expected an image field, not \`image.asset\`. Pass \`image\` instead.`
+      : `Skipped "${truncate(id)}": not a valid Sanity image asset ID. Use a plain <img> for non-Sanity images.`
+  }
+  const url = nonEmptyString(target.url)
+  if (url) return urlWarning(url)
+  if (asset && typeof asset === 'object' && !('_ref' in asset) && !('_id' in asset)) {
+    return 'Skipped an image: its `asset` has no `_id` or `_ref`, add one to your query.'
+  }
+  return undefined
 }
 
 /**
@@ -32,10 +51,12 @@ function emit(problem: 'no-id' | 'not-image' | 'no-preview', reference?: string)
  */
 export function warnNoPreview(reference: string): void {
   try {
-    // Bundlers replace `process.env.NODE_ENV`, and leave all of this out of production builds. Keep
-    // the messages inside the `if` for that.
+    // Bundlers replace `process.env.NODE_ENV`, and drop everything inside these `if` blocks —
+    // including the helpers and `warned` — from production builds.
     if (process.env.NODE_ENV !== 'production') {
-      emit('no-preview', reference)
+      warnOnce(
+        `No placeholder for "${truncate(reference)}": query its preview with \`asset->{ _id, metadata { lqip, isOpaque } }\`.`,
+      )
     }
   } catch {
     // Without a bundler, reading `process` in a browser throws.
@@ -49,18 +70,8 @@ export function warnNoPreview(reference: string): void {
 export function warnInvalidImage(src: ImageValue): void {
   try {
     if (process.env.NODE_ENV !== 'production') {
-      if (!src) return
-      if (typeof src === 'string') {
-        emit('not-image', src)
-        return
-      }
-      const asset = src.asset
-      const mistake: UntypedAsset = asset === undefined ? (src as UntypedAsset) : (asset ?? {})
-      const reference = asset?._ref || asset?._id || mistake._ref || mistake._id || mistake.url
-      if (reference) emit('not-image', reference)
-      else if (asset && typeof asset === 'object' && !('_ref' in asset) && !('_id' in asset)) {
-        emit('no-id')
-      }
+      const message = describeInvalidImage(src)
+      if (message) warnOnce(message)
     }
   } catch {
     // Without a bundler, reading `process` in a browser throws.
