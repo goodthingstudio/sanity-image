@@ -7,7 +7,7 @@
 import { buildImage, buildImageUrl } from './builder.ts'
 import type { BuildImageResult } from './builder.ts'
 import { toPixels } from './geometry.ts'
-import { isMissingId, resolveImage } from './image.ts'
+import { resolveImage } from './image.ts'
 import type { ImageValue, ParsedAssetId, ResolvedImage } from './image.ts'
 import type {
   ImageOptions,
@@ -16,7 +16,7 @@ import type {
   SanityImageOptions,
   SourceOptions,
 } from './options.ts'
-import { warn } from './warn.ts'
+import { warnInvalidImage } from './warn.ts'
 
 /** The default srcset widths. All images share them, so the CDN can reuse cached files. */
 const DEFAULT_WIDTHS: readonly number[] = [320, 480, 640, 960, 1280, 1600, 1920, 2560]
@@ -57,9 +57,7 @@ const toWidths = (widths: readonly number[]) =>
 function resolveAsset(src: ImageValue): (ResolvedImage & { asset: ParsedAssetId }) | undefined {
   const image = resolveImage(src)
   if (!image.asset) {
-    // An empty image field is normal, so don’t warn.
-    if (image.reference) warn('not-image', image.reference)
-    else if (isMissingId(src)) warn('no-id')
+    warnInvalidImage(src)
     return undefined
   }
   return { ...image, asset: image.asset }
@@ -97,9 +95,7 @@ function toSizesAttr(
   if (!image.srcset) return undefined
   if (options.sizes) return options.sizes
 
-  const { width, height } = options
-  const hasSize = toPixels(width) !== undefined || toPixels(height) !== undefined
-  const fallback = hasSize ? `min(100vw, ${image.width}px)` : '100vw'
+  const fallback = image.hasSize ? `min(100vw, ${image.width}px)` : '100vw'
   // With `auto`, the browser uses the image’s real width on the page. It only applies to lazy
   // images. Browsers that don’t support it fall back to the second value.
   return lazy ? `auto, ${fallback}` : fallback

@@ -126,11 +126,11 @@ describe('size', () => {
     expect(build({ id: 'image-abc123-1290x12000-png' })).toMatchObject({ width: 880, height: 8186 })
   })
 
-  it('returns the exact height requested', () => {
-    // The exact width is 66.67px. Scaling from the rounded 67px would give a height of 101px.
+  it('scales an uncropped height-only request without adding fit=crop', () => {
+    // The exact width is 66.67px, which rounds to 67px and naturally scales to 101px tall.
     const image = build({ id: 'image-abc123-2000x3000-jpg', height: 100 })
-    expect(image).toMatchObject({ width: 67, height: 100 })
-    expect(params(image.src)).toEqual({ auto: 'format', fit: 'crop', w: '67', h: '100' })
+    expect(image).toMatchObject({ width: 67, height: 101 })
+    expect(params(image.src)).toEqual({ auto: 'format', w: '67' })
     // The srcset has the same URL, so the image is cached once.
     expect(entriesOf(image.srcset)).toContainEqual({ url: image.src, width: 67 })
   })
@@ -349,7 +349,7 @@ describe('SVG', () => {
   const svg = 'image-abc123-1200x800-svg'
 
   it('keeps the original file and uses the requested size', () => {
-    expect(build({ id: svg, width: 60 })).toEqual({
+    expect(build({ id: svg, width: 60 })).toMatchObject({
       src: 'https://cdn.sanity.io/images/p/d/abc123-1200x800.svg',
       srcset: '',
       width: 60,
@@ -360,30 +360,19 @@ describe('SVG', () => {
     expect(build({ id: svg, width: 100, height: 100 })).toMatchObject({ width: 100, height: 100 })
   })
 
-  it('ignores the crop, hotspot and modifiers', () => {
+  it('ignores the crop, hotspot, format and modifiers', () => {
     const crop = { top: 0, bottom: 0, left: 0.5, right: 0 }
-    const extra = { crop, hotspot: { x: 0.9, y: 0.5 }, modifiers: { flip: 'h', blur: 5 } } as const
+    const extra = {
+      crop,
+      hotspot: { x: 0.9, y: 0.5 },
+      format: 'png',
+      modifiers: { flip: 'h', blur: 5 },
+    } as const
     expect(build({ id: svg, width: 60, ...extra })).toEqual(build({ id: svg, width: 60 }))
   })
 
   it('can be larger than the original', () => {
     expect(build({ id: svg, width: 2400 })).toMatchObject({ width: 2400, height: 1600 })
-  })
-
-  it('is converted to another format, at any size', () => {
-    const crop = { left: 0.5 }
-    const image = build({ id: svg, crop, width: 2400, height: 1200, format: 'png' })
-    expect(image).toMatchObject({ width: 2400, height: 1200 })
-    expect(params(image.src)).toEqual({
-      fit: 'crop',
-      fm: 'png',
-      h: '1200',
-      w: '2400',
-    })
-    expect(widthsOf(image.srcset).at(-1)).toBe(4800)
-    // Without a size, it’s as large as the original.
-    expect(build({ id: svg, format: 'png' })).toMatchObject({ width: 1200, height: 800 })
-    expect(build({ id: svg, width: 60, format: 'auto' })).toEqual(build({ id: svg, width: 60 }))
   })
 })
 

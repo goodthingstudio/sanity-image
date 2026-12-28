@@ -41,19 +41,16 @@ describe('getObjectPosition', () => {
     }
   })
 
-  it('uses the centre for a missing side of the hotspot', () => {
-    const image = { asset: { _ref: id }, hotspot: { x: 0.25, y: null } }
-    expect(getObjectPosition(image)).toBe('25% 50%')
+  it('returns undefined when either side of the hotspot is missing', () => {
+    expect(
+      getObjectPosition({ asset: { _ref: id }, hotspot: { x: 0.25, y: null } }),
+    ).toBeUndefined()
+    expect(getObjectPosition({ asset: { _ref: id }, hotspot: { x: null, y: 0.6 } })).toBeUndefined()
   })
 
   it("ignores the crop and flip of an SVG, because the CDN doesn't apply them", () => {
     const image = { ...svg, crop: { left: 0.2 }, hotspot }
     expect(getObjectPosition(image, { modifiers: { flip: 'h' } })).toBe('25% 60%')
-  })
-
-  it('flips a converted SVG when format is set', () => {
-    const image = { ...svg, hotspot }
-    expect(getObjectPosition(image, { format: 'png', modifiers: { flip: 'h' } })).toBe('75% 60%')
   })
 
   it('adjusts the position to the crop', () => {
@@ -123,7 +120,7 @@ describe('getImageDimensions', () => {
       height: 300,
       aspectRatio: 2,
     })
-    expect(getImageDimensions(svg, { width: 400, height: 400, format: 'png' })).toEqual({
+    expect(getImageDimensions(svg, { width: 400, height: 400 })).toEqual({
       width: 400,
       height: 400,
       aspectRatio: 1,

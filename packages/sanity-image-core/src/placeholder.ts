@@ -8,7 +8,7 @@ import type { Rect } from './geometry.ts'
 import { resolveImage } from './image.ts'
 import type { ImageValue } from './image.ts'
 import type { ImageModifiers, PlaceholderOptions } from './options.ts'
-import { warn } from './warn.ts'
+import { warnNoPreview } from './warn.ts'
 
 /** Also makes sure the preview can’t add anything to the SVG or the CSS. */
 const PREVIEW_PATTERN = /^data:image\/\w+;base64,[\w+/=]+$/
@@ -43,7 +43,7 @@ function toFlipAttr(flip: ImageModifiers['flip'], region: Rect): string {
 
 /**
  * Returns a CSS `background` with a blurred preview of the image, to show while it loads. Pass the
- * same `width`, `height`, `format` and `modifiers` as the image, so the preview has the same crop.
+ * same `width`, `height` and `modifiers` as the image, so the preview has the same crop.
  * Returns `undefined` without a preview, or if the image is transparent, as it would show through.
  *
  * Your query needs the preview: `image { ..., asset->{ _id, metadata { lqip, isOpaque } } }`.
@@ -56,7 +56,7 @@ export function getPlaceholder(
   image: ImageValue,
   options: PlaceholderOptions = {},
 ): string | undefined {
-  const { width, height, format, modifiers } = options
+  const { width, height, modifiers } = options
   const { asset, crop, hotspot } = resolveImage(image)
   // Other formats, such as SVG, are often transparent, and the CDN doesn’t crop them.
   if (!asset || !isBitmap(asset)) return undefined
@@ -65,19 +65,19 @@ export function getPlaceholder(
   // The query asked for it, but the image has none.
   if (metadata === null) return undefined
   if (metadata?.lqip === undefined) {
-    warn('no-preview', asset.id)
+    warnNoPreview(asset.id)
     return undefined
   }
   const { lqip, isOpaque } = metadata
   if (!lqip || isOpaque === false || !PREVIEW_PATTERN.test(lqip)) return undefined
   // Without `isOpaque`, only a JPEG is sure to be opaque.
   if (isOpaque == null && !lqip.startsWith('data:image/jpeg')) {
-    if (isOpaque === undefined) warn('no-preview', asset.id)
+    if (isOpaque === undefined) warnNoPreview(asset.id)
     return undefined
   }
   const original = asset.dimensions
 
-  const input = { asset, crop, hotspot, width, height, format, modifiers }
+  const input = { asset, crop, hotspot, width, height, modifiers }
   const region = getRegion(input)
   const blur = Math.ceil(original.width / PREVIEW_WIDTH / 2)
   const greyscaleFilter =

@@ -33,10 +33,9 @@ getImageAttrs(options)
 getObjectPosition(null, {
   width: undefined,
   height: undefined,
-  format: undefined,
   modifiers: { bg: undefined, flip: undefined },
 })
-getImageDimensions(null, { width: undefined, height: undefined, format: undefined })
+getImageDimensions(null, { width: undefined, height: undefined })
 getImageUrl(null, { width: undefined, height: undefined, quality: undefined, format: undefined })
 createSanityImage({ projectId: 'p', dataset: 'd', widths: undefined, quality: undefined })
 
@@ -144,8 +143,8 @@ expectTypeOf<{ asset: { metadata: Preview } }>().not.toExtend<ImageValue>()
 getPlaceholder({ asset: { _id: 'image-abc-2000x1000-jpg', metadata: { lqip: null } } })
 
 // Value helpers take the image first, then the options.
-getObjectPosition(null, { width: 400, height: '300', format: 'png', modifiers: { flip: 'h' } })
-getImageDimensions(null, { width: 400, height: '300', format: 'png' })
+getObjectPosition(null, { width: 400, height: '300', modifiers: { flip: 'h' } })
+getImageDimensions(null, { width: 400, height: '300' })
 getImageUrl(null, { width: 1200, height: 630, format: 'jpg', quality: 80 })
 // @ts-expect-error: the image is the first argument, not `src`.
 getObjectPosition({ src: null })

@@ -16,7 +16,7 @@ export type ImageDimensions = {
 }
 
 /** Input shared by geometry helpers (`getRegion`, `resolveSize`, `buildObjectPosition`). */
-export type GeometryInput = Pick<ImageTransform, 'width' | 'height' | 'format' | 'modifiers'> & {
+export type GeometryInput = Pick<ImageTransform, 'width' | 'height' | 'modifiers'> & {
   asset: ParsedAssetId
   crop?: CropValue | null | undefined
   hotspot?: HotspotValue | null | undefined
@@ -27,8 +27,7 @@ export type ResolvedSize = {
   region: Rect
   width: number
   height: number
-  requestedWidth: number | undefined
-  requestedHeight: number | undefined
+  hasSize: boolean
   maxDeliverableWidth: number
 }
 
@@ -65,17 +64,6 @@ export function toPixels(value: NumericValue | null | undefined): number | undef
 export const isBitmap = (asset: ParsedAssetId) =>
   /^(jpe?g|png|webp|tiff?|avif|heif|gif)$/i.test(asset.format)
 
-/** The format to convert to, or `undefined` to let the CDN pick one. */
-export const toFormat = (format: ImageTransform['format']) =>
-  format === 'auto' ? undefined : format
-
-/** An SVG that the CDN converts to pixels, because another format is asked for. */
-export const isConvertedSvg = ({ asset, format }: GeometryInput) =>
-  asset.format.toLowerCase() === 'svg' && Boolean(toFormat(format))
-
-/** The CDN serves the rest as uploaded: never resized, cropped or flipped. */
-export const isResizable = (input: GeometryInput) => isBitmap(input.asset) || isConvertedSvg(input)
-
 /** The hotspot, in pixels of the original. */
 const getHotspot = ({ asset, hotspot }: GeometryInput) => ({
   x: fractionToPixels(hotspot?.x, asset.dimensions.width),
@@ -110,11 +98,9 @@ function getCropRect({ asset, crop }: GeometryInput): Rect {
  * to their aspect ratio, around the hotspot.
  */
 export function getRegion(input: GeometryInput): Rect {
-  if (!isResizable(input)) return { x: 0, y: 0, ...input.asset.dimensions }
+  if (!isBitmap(input.asset)) return { x: 0, y: 0, ...input.asset.dimensions }
 
-  // An SVG is only cut in the centre, see `builder.ts`.
-  const { asset, crop, hotspot } = isConvertedSvg(input) ? { asset: input.asset } : input
-  const cropped = getCropRect({ asset, crop })
+  const cropped = getCropRect(input)
   const requestedWidth = toPixels(input.width)
   const requestedHeight = toPixels(input.height)
   if (!requestedWidth || !requestedHeight) return cropped
@@ -133,10 +119,8 @@ export function getRegion(input: GeometryInput): Rect {
   const isNarrower = ratio < cropped.width / cropped.height
   const width = isNarrower ? Math.max(1, Math.round(cropped.height * ratio)) : cropped.width
   const height = isNarrower ? cropped.height : Math.max(1, Math.round(cropped.width / ratio))
-  const { x = cropped.x + cropped.width / 2, y = cropped.y + cropped.height / 2 } = getHotspot({
-    asset,
-    hotspot,
-  })
+  const { x = cropped.x + cropped.width / 2, y = cropped.y + cropped.height / 2 } =
+    getHotspot(input)
   return {
     // Centred on the hotspot, but never outside the crop.
     x: clamp(Math.round(x - width / 2), cropped.x, cropped.x + cropped.width - width),
@@ -156,43 +140,30 @@ export function resolveSize(input: GeometryInput, defaultMaxWidth?: number): Res
   // With only a height, the width follows the aspect ratio.
   const requestedWidth =
     toPixels(input.width) ?? (requestedHeight && scaleWidth(region, requestedHeight))
+  const hasSize = requestedWidth !== undefined
 
-  if (!isResizable(input)) {
+  if (!isBitmap(input.asset)) {
     const width = requestedWidth ?? input.asset.dimensions.width
     const height = requestedWidth
       ? (requestedHeight ?? scaleHeight(region, requestedWidth))
       : input.asset.dimensions.height
-    return {
-      region,
-      width,
-      height,
-      requestedWidth,
-      requestedHeight,
-      maxDeliverableWidth: width,
-    }
+    return { region, width, height, hasSize, maxDeliverableWidth: width }
   }
 
-  // The largest file to ask for. The CDN would enlarge an image, which only makes it heavier, but an
-  // SVG stays sharp at any size.
-  const maxBounds = isConvertedSvg(input)
-    ? { width: MAX_SIDE, height: MAX_SIDE }
-    : { width: Math.min(region.width, MAX_SIDE), height: Math.min(region.height, MAX_SIDE) }
+  // The largest file to ask for: never larger than the crop or the CDN’s 8192px limit.
+  const maxWidth = Math.min(region.width, MAX_SIDE)
+  const maxHeight = Math.min(region.height, MAX_SIDE)
   const maxDeliverableWidth = Math.max(
     1,
-    Math.min(maxBounds.width, Math.floor((maxBounds.height * region.width) / region.height)),
+    Math.min(maxWidth, Math.floor((maxHeight * region.width) / region.height)),
   )
   // Without a size, cap at `defaultMaxWidth` when provided (so a huge upload isn’t served raw).
   const width = Math.min(
     requestedWidth ?? Math.min(defaultMaxWidth ?? region.width, region.width),
     maxDeliverableWidth,
   )
-  // Use the height asked for when possible, because rounding can make the scaled one 1px off.
-  const height =
-    requestedHeight !== undefined && width === requestedWidth && requestedHeight <= maxBounds.height
-      ? requestedHeight
-      : scaleHeight(region, width)
 
-  return { region, width, height, requestedWidth, requestedHeight, maxDeliverableWidth }
+  return { region, width, height: scaleHeight(region, width), hasSize, maxDeliverableWidth }
 }
 
 /** Turns `0.12345` into `12.35%`. */
@@ -204,12 +175,12 @@ const toPercent = (value: number) => `${Math.round(value * 10_000) / 100}%`
  */
 export function buildObjectPosition(input: GeometryInput): string | undefined {
   const hotspot = getHotspot(input)
-  if (hotspot.x === undefined && hotspot.y === undefined) return undefined
+  if (hotspot.x === undefined || hotspot.y === undefined) return undefined
 
   const region = getRegion(input)
-  const x = hotspot.x === undefined ? 0.5 : clamp((hotspot.x - region.x) / region.width, 0, 1)
-  const y = hotspot.y === undefined ? 0.5 : clamp((hotspot.y - region.y) / region.height, 0, 1)
+  const x = clamp((hotspot.x - region.x) / region.width, 0, 1)
+  const y = clamp((hotspot.y - region.y) / region.height, 0, 1)
   // When the image is flipped, the hotspot moves to the other side.
-  const flip = isResizable(input) ? input.modifiers?.flip : undefined
+  const flip = isBitmap(input.asset) ? input.modifiers?.flip : undefined
   return `${toPercent(flip?.includes('h') ? 1 - x : x)} ${toPercent(flip?.includes('v') ? 1 - y : y)}`
 }

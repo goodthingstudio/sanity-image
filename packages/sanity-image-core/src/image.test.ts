@@ -29,12 +29,11 @@ describe('resolveImage', () => {
 
   it('reads an image field with a crop, hotspot and alt', () => {
     const field = { asset: { _ref: id }, crop, hotspot, alt: 'A' }
-    expect(resolveImage(field)).toEqual({ reference: id, asset, crop, hotspot, alt: 'A' })
+    expect(resolveImage(field)).toEqual({ asset, crop, hotspot, alt: 'A' })
   })
 
   it('falls back to asset.altText when image.alt is absent or not text', () => {
     expect(resolveImage({ asset: { _id: id, altText: 'From asset' } })).toEqual({
-      reference: id,
       asset,
       alt: 'From asset',
     })
@@ -49,7 +48,7 @@ describe('resolveImage', () => {
 
   it('reads an image field with null values', () => {
     const field = { asset: { _ref: id }, crop: null, hotspot: null, alt: null }
-    expect(resolveImage(field)).toEqual({ reference: id, asset })
+    expect(resolveImage(field)).toEqual({ asset })
   })
 
   it.each([
@@ -57,11 +56,17 @@ describe('resolveImage', () => {
     ['a dereferenced asset', { asset: { _id: id } }],
     ['a dereferenced asset with its URL', { asset: { _id: id, url } }],
   ])('reads the ID of %s', (_, source) => {
-    expect(resolveImage(source)).toEqual({ reference: id, asset })
+    expect(resolveImage(source)).toEqual({ asset })
   })
 
-  it("returns no asset for anything that isn't an image's ID", () => {
+  it("returns empty for anything that isn't an image's ID", () => {
     for (const source of [
+      null,
+      undefined,
+      '' as never,
+      {},
+      { asset: null },
+      { asset: { _ref: null } },
       { asset: { _ref: `file-${hash}-pdf` } },
       { asset: { _ref: 'image-bad' } },
       // The types don’t allow these: text, a URL, and `image.asset` instead of `image`.
@@ -73,22 +78,7 @@ describe('resolveImage', () => {
       { _id: id, url } as never,
       { url } as never,
     ]) {
-      const { reference, asset } = resolveImage(source)
-      expect(reference).toBeDefined()
-      expect(asset).toBeUndefined()
-    }
-  })
-
-  it('returns no reference for an empty field', () => {
-    for (const source of [
-      null,
-      undefined,
-      '' as never,
-      {},
-      { asset: null },
-      { asset: { _ref: null } },
-    ]) {
-      expect(resolveImage(source).reference).toBeUndefined()
+      expect(resolveImage(source)).toEqual({})
     }
   })
 })

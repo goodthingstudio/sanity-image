@@ -47,8 +47,8 @@ export type ImageTransform = {
   quality?: NumericValue | undefined
   /**
    * Format served to all browsers, or `'auto'` for the best each supports, such as AVIF or WebP.
-   * SVGs stay SVGs with `'auto'`, and are converted to any other format. Use `'png'` (or set
-   * `modifiers.bg`) for transparent images, because a JPG is black where they’re transparent.
+   * SVGs are always served as uploaded. Use `'png'` (or set `modifiers.bg`) for transparent images,
+   * because a JPG is black where they’re transparent.
    * @default 'auto'
    */
   format?: ImageFormat | 'auto' | undefined
@@ -106,16 +106,13 @@ export type ImageOptions = BaseElementOptions & {
 export type ImageUrlOptions = ImageTransform
 
 /** The options of `getImageDimensions`: pass the same values as for the image. */
-export type ImageDimensionsOptions = Pick<ImageTransform, 'width' | 'height' | 'format'>
+export type ImageDimensionsOptions = Pick<ImageTransform, 'width' | 'height'>
 
 /** The options of `getObjectPosition`: pass the same values as for the image. */
-export type ObjectPositionOptions = Pick<
-  ImageTransform,
-  'width' | 'height' | 'format' | 'modifiers'
->
+export type ObjectPositionOptions = Pick<ImageTransform, 'width' | 'height' | 'modifiers'>
 
 /** The options of `getPlaceholder`: pass the same values as for the image. */
-export type PlaceholderOptions = Pick<ImageTransform, 'width' | 'height' | 'format' | 'modifiers'>
+export type PlaceholderOptions = Pick<ImageTransform, 'width' | 'height' | 'modifiers'>
 
 // For framework packages and custom adapters. Plain lists, so bundlers can leave them out when
 // they aren’t used. A type test checks that no option is missing.

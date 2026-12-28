@@ -2,15 +2,7 @@
  * Builds the `src`, `srcset` and size of an image on Sanity’s CDN.
  */
 
-import {
-  clamp,
-  isConvertedSvg,
-  isResizable,
-  resolveSize,
-  scaleHeight,
-  toFormat,
-  toNumber,
-} from './geometry.ts'
+import { clamp, isBitmap, resolveSize, scaleHeight, toNumber } from './geometry.ts'
 import type { ResolvedSize } from './geometry.ts'
 import type { CropValue, HotspotValue, ParsedAssetId } from './image.ts'
 import type { ImageTransform, NumericValue } from './options.ts'
@@ -36,6 +28,7 @@ export type BuildImageResult = {
   srcset: string
   width: number
   height: number
+  hasSize: boolean
 }
 
 // The CDN returns a 400 error for a decimal, or a value outside its range.
@@ -48,8 +41,9 @@ function toQuality(value: NumericValue | null | undefined): number | undefined {
 
 /** Turns a blur or sharpening into a whole number from 1 to `max`. Returns `undefined` for 0. */
 function toModifierAmount(value: number | null | undefined, max: number): number | undefined {
-  const amount = toNumber(value)
-  return amount && amount > 0 ? clamp(Math.round(amount), 1, max) : undefined
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? clamp(Math.round(value), 1, max)
+    : undefined
 }
 
 const HEX_COLOR_PATTERN = /^#?([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i
@@ -61,20 +55,16 @@ function toBg(value: string | null | undefined): string | undefined {
 }
 
 /** Sanity’s CDN only supports `sat=-100`; any other value (including `0`) returns a 400 error. */
-const toSat = (value: number | null | undefined) => (toNumber(value) === -100 ? -100 : undefined)
+const toSat = (value: number | null | undefined) => (value === -100 ? -100 : undefined)
 
 /**
  * Adds the params to a file’s URL, without the empty ones. Pass them in alphabetical order, so the
  * same image always has the same URL and is cached once.
  */
-function toUrl(fileUrl: string, params: Record<string, string | number | null | undefined>) {
-  const pairs = Object.entries(params).flatMap(([key, value]) => {
-    // Queries return `null` for empty fields.
-    if (value == null || value === '') return []
-    // `rect` is built here, from whole numbers. The other values are encoded, because a space or a
-    // comma would add another URL to the srcset.
-    return `${key}=${key === 'rect' ? value : encodeURIComponent(value)}`
-  })
+function toUrl(fileUrl: string, params: Record<string, string | number | undefined>) {
+  const pairs = Object.entries(params).flatMap(([key, value]) =>
+    value === undefined ? [] : `${key}=${value}`,
+  )
   return `${fileUrl}?${pairs.join('&')}`
 }
 
@@ -89,48 +79,44 @@ function createUrlBuilder(input: BuildImageInput, fileUrl: string, size: Resolve
   const { modifiers } = input
   const bg = toBg(modifiers?.bg)
   const blur = modifiers?.blur
-  const flip = modifiers?.flip
-  const fm = toFormat(input.format)
+  // Encode unvalidated strings once, because a space or a comma would add another URL to srcset.
+  const flip = modifiers?.flip ? encodeURIComponent(modifiers.flip) : undefined
+  const rawFormat = input.format === 'auto' ? undefined : input.format
+  const fm = rawFormat ? encodeURIComponent(rawFormat) : undefined
   const isCropped = region.width !== original.width || region.height !== original.height
   const q = toQuality(input.quality)
   const sat = toSat(modifiers?.sat)
   const sharp = toModifierAmount(modifiers?.sharp, 100)
-  // The CDN cuts the wrong part of an SVG it enlarges. Without a `rect`, it cuts the centre.
-  const rect =
-    isCropped && !isConvertedSvg(input)
-      ? `${region.x},${region.y},${region.width},${region.height}`
-      : undefined
+  const rect = isCropped ? `${region.x},${region.y},${region.width},${region.height}` : undefined
 
-  return (w: number, h = scaleHeight(region, w)) => {
+  return (w: number) =>
     // For a cropped image, the CDN can round the height differently and be 1px off. Setting `h`
     // and `fit=crop` forces the exact size. An image that isn’t cropped only sets `w`, so it shares
-    // its cached files with other sizes. It can be 1px off too, which doesn’t show.
-    const needsExactHeight = isCropped || h !== scaleHeight(region, w)
-    return toUrl(fileUrl, {
+    // its cached files with other sizes.
+    toUrl(fileUrl, {
       auto: fm ? undefined : 'format',
       bg,
       // The CDN blurs the scaled image, so a smaller one needs less to look the same.
       blur: toModifierAmount(blur && (blur * w) / width, 2000),
-      fit: needsExactHeight ? 'crop' : undefined,
+      fit: isCropped ? 'crop' : undefined,
       flip,
       fm,
-      h: needsExactHeight ? h : undefined,
+      h: isCropped ? scaleHeight(region, w) : undefined,
       q,
       rect,
       sat,
       sharp,
       w,
     })
-  }
 }
 
 /** Builds a single CDN image URL, without generating a `srcset`. */
 export function buildImageUrl(input: BuildImageInput, options: BuildImageOptions): string {
   const fileUrl = toFileUrl(options.baseUrl, input.asset)
-  if (!isResizable(input)) return fileUrl
+  if (!isBitmap(input.asset)) return fileUrl
 
   const size = resolveSize(input, options.widths.at(-1))
-  return createUrlBuilder(input, fileUrl, size)(size.width, size.height)
+  return createUrlBuilder(input, fileUrl, size)(size.width)
 }
 
 /**
@@ -142,23 +128,22 @@ export function buildImageUrl(input: BuildImageInput, options: BuildImageOptions
  * 4. It’s never larger than the original, or than the CDN can make, and keeps its aspect ratio.
  * 5. The srcset goes up to twice the width asked for, within the same limits.
  *
- * SVGs are served as uploaded, at any size. If they’re converted to another format, they follow
- * the same rules, but can be larger than the original, and ignore the editor’s crop and hotspot.
+ * SVGs are served as uploaded, at any size.
  */
 export function buildImage(input: BuildImageInput, options: BuildImageOptions): BuildImageResult {
   const fileUrl = toFileUrl(options.baseUrl, input.asset)
   const size = resolveSize(input, options.widths.at(-1))
-  const { width, height, requestedWidth, maxDeliverableWidth } = size
+  const { width, height, hasSize, maxDeliverableWidth } = size
 
-  if (!isResizable(input)) {
-    return { src: fileUrl, srcset: '', width, height }
+  if (!isBitmap(input.asset)) {
+    return { src: fileUrl, srcset: '', width, height, hasSize }
   }
 
   const urlFor = createUrlBuilder(input, fileUrl, size)
-  const src = urlFor(width, height)
+  const src = urlFor(width)
 
   // Go up to twice the width for high-density screens.
-  const maxSrcsetWidth = requestedWidth ? Math.min(width * 2, maxDeliverableWidth) : width
+  const maxSrcsetWidth = hasSize ? Math.min(width * 2, maxDeliverableWidth) : width
   // Keep the exact width in the srcset, for standard screens.
   const srcsetWidths = [
     ...new Set([...options.widths.filter((w) => w < maxSrcsetWidth), width, maxSrcsetWidth]),
@@ -173,5 +158,6 @@ export function buildImage(input: BuildImageInput, options: BuildImageOptions): 
         : '',
     width,
     height,
+    hasSize,
   }
 }

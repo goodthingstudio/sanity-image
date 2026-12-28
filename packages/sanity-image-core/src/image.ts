@@ -63,57 +63,33 @@ export function parseAssetId(id: string): ParsedAssetId | undefined {
   const match = ASSET_ID_PATTERN.exec(id)
   if (!match) return undefined
 
-  const [, hash, w, h, format] = match
-  const width = Number(w)
-  const height = Number(h)
-  if (!hash || !format || !width || !height) return undefined
+  const width = Number(match[2])
+  const height = Number(match[3])
+  if (!width || !height) return undefined
 
-  return { id, hash, format, dimensions: { width, height } }
+  return { id, hash: match[1]!, format: match[4]!, dimensions: { width, height } }
 }
 
 /** The data read from an image. */
 export type ResolvedImage = {
-  /** What the image points to: an asset ID, or a URL by mistake. Not set for an empty field. */
-  reference?: string | undefined
-  /** The parts of the asset ID. Not set if the reference isn’t a Sanity image’s ID. */
+  /** The parts of the asset ID. Not set if the image is empty or not a Sanity image ID. */
   asset?: ParsedAssetId | undefined
   crop?: CropValue | undefined
   hotspot?: HotspotValue | undefined
   alt?: string | undefined
 }
 
-/** Shape of common invalid inputs (like `image.asset` or `{ asset: { url } }`), read for dev warnings. */
-type UntypedAsset = {
-  _ref?: string | null | undefined
-  _id?: string | null | undefined
-  url?: string | null | undefined
-}
-
-/**
- * Whether the query returned the asset without its ID, such as `asset->{ metadata }`. Only a warning
- * needs it, so the annotation lets bundlers leave it out of production builds.
- */
-/* @__NO_SIDE_EFFECTS__ */
-export function isMissingId(image: ImageValue): boolean {
-  const asset = image?.asset
-  return Boolean(asset && typeof asset === 'object' && !('_ref' in asset) && !('_id' in asset))
-}
-
 /** Reads the image field, and drops the `null`s that queries return for empty fields. */
 export function resolveImage(image: ImageValue): ResolvedImage {
-  if (!image) return {}
-  // The types don’t allow text, but a URL is a likely mistake.
-  if (typeof image === 'string') return { reference: image }
+  if (!image || typeof image !== 'object') return {}
 
   const id = image.asset?._ref || image.asset?._id
-  // Without an ID, look for a likely mistake: a URL, or `image.asset` instead of `image`.
-  const mistake: UntypedAsset =
-    image.asset === undefined ? (image as UntypedAsset) : (image.asset ?? {})
-  const assetAlt = typeof image.asset?.altText === 'string' ? image.asset.altText : undefined
+  const asset = id ? parseAssetId(id) : undefined
+  if (!asset) return {}
 
+  const assetAlt = typeof image.asset?.altText === 'string' ? image.asset.altText : undefined
   return {
-    reference: id || mistake._ref || mistake._id || mistake.url || undefined,
-    asset: id ? parseAssetId(id) : undefined,
+    asset,
     crop: image.crop ?? undefined,
     hotspot: image.hotspot ?? undefined,
     alt: typeof image.alt === 'string' ? image.alt : assetAlt,

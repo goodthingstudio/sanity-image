@@ -10,8 +10,8 @@ import type { ImageDimensionsOptions, ObjectPositionOptions } from './options.ts
 
 /**
  * Returns the CSS `object-position` that keeps the hotspot visible with `object-fit: cover`. Pass
- * the same `width`, `height`, `format` and `modifiers` as the image, because they can move the
- * hotspot. Returns `undefined` without a hotspot.
+ * the same `width`, `height` and `modifiers` as the image, because they can move the hotspot.
+ * Returns `undefined` without a hotspot.
  *
  * @example
  * getObjectPosition(post.image) // '32.5% 60%'
@@ -22,16 +22,16 @@ export function getObjectPosition(
   options: ObjectPositionOptions = {},
 ): string | undefined {
   const { asset, crop, hotspot } = resolveImage(image)
-  const { width, height, format, modifiers } = options
-  return asset && buildObjectPosition({ asset, crop, hotspot, width, height, format, modifiers })
+  const { width, height, modifiers } = options
+  return asset && buildObjectPosition({ asset, crop, hotspot, width, height, modifiers })
 }
 
 /**
  * Returns the `{ width, height, aspectRatio }` of a Sanity image.
  *
  * Without options, returns the natural cropped dimensions (not capped at any srcset width). With
- * `width`, `height` or `format`, returns the exact output dimensions `<Image>` and `getImageUrl`
- * produce. Returns `undefined` if there’s no valid image.
+ * `width` or `height`, returns the exact output dimensions `<Image>` and `getImageUrl` produce.
+ * Returns `undefined` if there’s no valid image.
  *
  * @example
  * getImageDimensions(post.image) // { width: 1500, height: 1000, aspectRatio: 1.5 }
@@ -44,8 +44,8 @@ export function getImageDimensions(
   const { asset, crop, hotspot } = resolveImage(image)
   if (!asset) return undefined
 
-  const { width: requestedWidth, height: requestedHeight, format } = options
-  const input = { asset, crop, hotspot, width: requestedWidth, height: requestedHeight, format }
+  const { width: requestedWidth, height: requestedHeight } = options
+  const input = { asset, crop, hotspot, width: requestedWidth, height: requestedHeight }
   const { width, height } =
     toPixels(requestedWidth) === undefined && toPixels(requestedHeight) === undefined
       ? getRegion(input)
