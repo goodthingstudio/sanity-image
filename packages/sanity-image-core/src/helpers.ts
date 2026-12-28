@@ -2,7 +2,7 @@
  * Stateless helpers that work directly on a Sanity image value, without needing a project ID.
  */
 
-import { buildObjectPosition, getRegion, resolveSize } from './geometry.ts'
+import { buildObjectPosition, getRegion, resolveSize, toPixels } from './geometry.ts'
 import type { ImageDimensions } from './geometry.ts'
 import { resolveImage } from './image.ts'
 import type { ImageValue } from './image.ts'
@@ -47,7 +47,7 @@ export function getImageDimensions(
   const { width: requestedWidth, height: requestedHeight, format } = options
   const input = { asset, crop, hotspot, width: requestedWidth, height: requestedHeight, format }
   const { width, height } =
-    requestedWidth === undefined && requestedHeight === undefined
+    toPixels(requestedWidth) === undefined && toPixels(requestedHeight) === undefined
       ? getRegion(input)
       : resolveSize(input)
   return { width, height, aspectRatio: width / height }
