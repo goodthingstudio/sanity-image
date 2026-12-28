@@ -13,7 +13,7 @@ Responsive Sanity images for React, Solid, Vue, and JavaScript.
 - Never upscales images
 - Supports `<picture>` art direction
 - Fully typed, works with Sanity TypeGen
-- ~2 kB gzipped, zero dependencies
+- ~3 kB gzipped, zero dependencies
 
 ## Get started
 
