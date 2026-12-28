@@ -21,20 +21,12 @@ import type { DefineSetupFnComponent, ImgHTMLAttributes, SourceHTMLAttributes } 
 
 export { getImageDimensions, getObjectPosition, getPlaceholder } from 'sanity-image-core'
 export type {
-  CropValue,
-  HotspotValue,
   ImageAttrs,
   ImageDimensions,
-  ImageDimensionsOptions,
-  ImageFormat,
   ImageModifiers,
   ImageOptions,
-  ImageTransform,
   ImageUrlOptions,
   ImageValue,
-  NumericValue,
-  ObjectPositionOptions,
-  PlaceholderOptions,
   SanityImageOptions,
   SourceAttrs,
   SourceOptions,

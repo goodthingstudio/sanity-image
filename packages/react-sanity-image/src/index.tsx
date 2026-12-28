@@ -21,18 +21,10 @@ import type {
 
 export { getImageDimensions, getObjectPosition, getPlaceholder } from 'sanity-image-core'
 export type {
-  CropValue,
-  HotspotValue,
   ImageDimensions,
-  ImageDimensionsOptions,
-  ImageFormat,
   ImageModifiers,
-  ImageTransform,
   ImageUrlOptions,
   ImageValue,
-  NumericValue,
-  ObjectPositionOptions,
-  PlaceholderOptions,
   SanityImageOptions,
   SourceOptions,
 } from 'sanity-image-core'
