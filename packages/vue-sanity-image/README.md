@@ -143,7 +143,7 @@ Returns `{ Image, Source, getImageUrl, getImageAttrs, getSourceAttrs }`.
 
 ### Standalone helpers
 
-Imported directly from `vue-sanity-image`, no project config needed. If `<Image>` uses `width`, `height`, `format`, or `modifiers`, pass them as the second argument:
+Imported directly from `vue-sanity-image`, no project config needed. If `<Image>` uses `width`, `height`, or `modifiers`, pass them as the second argument:
 
 | Function                              | Returns                                                                       |
 | ------------------------------------- | ----------------------------------------------------------------------------- |
