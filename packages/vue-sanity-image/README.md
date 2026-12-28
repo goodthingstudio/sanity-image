@@ -1,4 +1,4 @@
-# vue-sanity-image
+# Vue Sanity Image
 
 Responsive Sanity `<img>` and `<source>` components for Vue, respecting the editor’s crop and hotspot. Works on the server and in the browser.
 
@@ -34,13 +34,23 @@ defineProps<{ post: Post }>()
 </script>
 
 <template>
-  <Image :src="post.image" :alt="post.title" width="800" height="600" sizes="50vw" />
+  <Image :src="post.image" :alt="post.title" />
 </template>
 ```
 
-`<Image>` renders a plain `<img>` with no wrapper or injected styles, and forwards all standard `<img>` attributes (`class`, `style`, `id`, etc.).
+`<Image>` renders a plain `<img>` with no wrapper or inline styles, and forwards all standard `<img>` attributes (`class`, `style`, `id`, etc.).
 
 ## Common patterns
+
+### Cropping to an aspect ratio
+
+Pass both `width` and `height` in pixels to crop around the hotspot focal point:
+
+```vue
+<template>
+  <Image :src="post.image" :alt="post.title" width="800" height="600" sizes="50vw" />
+</template>
+```
 
 ### Art direction
 

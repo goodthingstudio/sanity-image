@@ -1,4 +1,4 @@
-# react-sanity-image
+# React Sanity Image
 
 Responsive Sanity `<img>` and `<source>` components for React, respecting the editor’s crop and hotspot. Works in Server and Client Components.
 
@@ -30,13 +30,21 @@ Query the image field (`*[_type == "post"] { title, image }`) and pass it to `sr
 import { Image } from './sanity-image'
 
 export function Thumbnail({ post }: { post: Post }) {
-  return <Image src={post.image} alt={post.title} width={800} height={600} sizes="50vw" />
+  return <Image src={post.image} alt={post.title} />
 }
 ```
 
-`<Image>` renders a plain `<img>` with no wrapper or injected styles, and forwards all standard `<img>` props (`className`, `style`, `ref`, etc.).
+`<Image>` renders a plain `<img>` with no wrapper or inline styles, and forwards all standard `<img>` props (`className`, `style`, `ref`, etc.).
 
 ## Common patterns
+
+### Cropping to an aspect ratio
+
+Pass both `width` and `height` in pixels to crop around the hotspot focal point:
+
+```tsx
+<Image src={post.image} alt={post.title} width={800} height={600} sizes="50vw" />
+```
 
 ### Art direction
 

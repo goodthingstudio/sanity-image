@@ -1,4 +1,4 @@
-# solid-sanity-image
+# Solid Sanity Image
 
 Responsive Sanity `<img>` and `<source>` components for Solid, respecting the editor’s crop and hotspot. Works on the server and in the browser.
 
@@ -30,15 +30,21 @@ Query the image field (`*[_type == "post"] { title, image }`) and pass it to `sr
 import { Image } from './sanity-image'
 
 export function Thumbnail(props: { post: Post }) {
-  return (
-    <Image src={props.post.image} alt={props.post.title} width={800} height={600} sizes="50vw" />
-  )
+  return <Image src={props.post.image} alt={props.post.title} />
 }
 ```
 
-`<Image>` renders a plain `<img>` with no wrapper or injected styles, and forwards all standard `<img>` props (`class`, `style`, `ref`, etc.).
+`<Image>` renders a plain `<img>` with no wrapper or inline styles, and forwards all standard `<img>` props (`class`, `style`, `ref`, etc.).
 
 ## Common patterns
+
+### Cropping to an aspect ratio
+
+Pass both `width` and `height` in pixels to crop around the hotspot focal point:
+
+```tsx
+<Image src={props.post.image} alt={props.post.title} width={800} height={600} sizes="50vw" />
+```
 
 ### Art direction
 

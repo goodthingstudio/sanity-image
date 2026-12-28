@@ -1,6 +1,6 @@
-# sanity-image-core
+# Sanity Image Core
 
-Responsive Sanity `<img>` and `<source>` attributes and helpers for plain JavaScript, respecting the editor’s crop and hotspot.
+Responsive Sanity `<img>` and `<source>` attributes and helpers for JavaScript, respecting the editor’s crop and hotspot.
 
 Zero dependencies, ESM only
 
@@ -33,7 +33,7 @@ import { getImageDimensions, getObjectPosition, getPlaceholder } from 'sanity-im
 import { getImageAttrs, getImageUrl, getSourceAttrs } from './sanity-image'
 
 // <img> and <source> attributes
-const imgAttrs = getImageAttrs({ src: post.image, alt: post.title, sizes: '50vw' })
+const imgAttrs = getImageAttrs({ src: post.image, alt: post.title })
 const sourceAttrs = getSourceAttrs({ src: post.image, width: 1600, height: 900, sizes: '50vw' })
 
 // Single URL (Open Graph, CSS background, etc.)

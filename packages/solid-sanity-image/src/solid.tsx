@@ -16,7 +16,7 @@ export { getImageDimensions, getObjectPosition, getPlaceholder } from 'sanity-im
 export type * from './types.ts'
 
 /**
- * Creates the components for your project. Call it once, in its own file, and import them from there.
+ * Configures your Sanity project once and returns typed components and helpers.
  *
  * @example
  * export const { Image, Source, getImageUrl } = createSanityImage({

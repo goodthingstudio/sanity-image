@@ -33,15 +33,14 @@ export type ImageModifiers = {
 /** How the CDN transforms the image: its size, quality, format and modifiers. */
 export type ImageTransform = {
   /**
-   * The largest width the image is displayed at, in **pixels** (not an aspect-ratio unit): `400`
-   * or `'400'`. The srcset goes up to twice that, for high-density screens. Without a `height`,
-   * the image keeps its aspect ratio.
+   * The largest width the image is displayed at, in pixels: `400` or `'400'`. The srcset goes up
+   * to twice that, for high-density screens. Without a `height`, the image keeps its aspect ratio.
    */
   width?: NumericValue | undefined
   /**
-   * The largest height the image is displayed at, in **pixels** (not an aspect-ratio unit): `300`
-   * or `'300'`. Without a `width`, the image keeps its aspect ratio. With both, it’s cropped to
-   * that aspect ratio around the hotspot.
+   * The largest height the image is displayed at, in pixels: `300` or `'300'`. Without a `width`,
+   * the image keeps its aspect ratio. With both, it’s cropped to that aspect ratio around the
+   * hotspot.
    */
   height?: NumericValue | undefined
   /** Image quality, 0–100. Defaults to the `quality` of `createSanityImage`, or else the CDN’s. */

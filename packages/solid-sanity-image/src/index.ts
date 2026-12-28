@@ -18,8 +18,8 @@ import type { ImageProps, SanityImage, SourceProps } from './types.ts'
 export { getImageDimensions, getObjectPosition, getPlaceholder } from 'sanity-image-core'
 export type * from './types.ts'
 
-const ImgElement = dynamic(() => 'img', { static: true })
-const SourceElement = dynamic(() => 'source', { static: true })
+const ImgElement = /* @__PURE__ */ dynamic(() => 'img', { static: true })
+const SourceElement = /* @__PURE__ */ dynamic(() => 'source', { static: true })
 
 /**
  * Renders the element when there’s an image. `Show` keeps the attributes, and only builds them
@@ -38,7 +38,7 @@ const renderWhen = <T>(build: () => T | undefined, render: (attrs: Accessor<T>) 
   )
 
 /**
- * Creates the components for your project. Call it once, in its own file, and import them from there.
+ * Configures your Sanity project once and returns typed components and helpers.
  *
  * @example
  * export const { Image, Source, getImageUrl } = createSanityImage({

@@ -1,7 +1,7 @@
 {
   "name": "sanity-image-core",
   "version": "0.1.0",
-  "description": "Responsive Sanity images for plain JavaScript.",
+  "description": "Responsive Sanity images for JavaScript.",
   "keywords": [
     "crop",
     "hotspot",

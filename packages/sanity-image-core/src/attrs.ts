@@ -65,22 +65,22 @@ function resolveAsset(src: ImageValue): (ResolvedImage & { asset: ParsedAssetId 
   return { ...image, asset: image.asset }
 }
 
-/** Builds the image and resolved metadata, or warns if it can’t. */
+/** Builds the image and keeps its resolved `alt`, or warns if it can’t. */
 function buildFromOptions(
   settings: Settings,
   options: SourceOptions,
-): { built: BuildImageResult; image: ResolvedImage & { asset: ParsedAssetId } } | undefined {
-  const image = resolveAsset(options.src)
-  if (!image) return undefined
+): (BuildImageResult & { alt: string | undefined }) | undefined {
+  const resolved = resolveAsset(options.src)
+  if (!resolved) return undefined
 
-  const { asset, crop, hotspot } = image
+  const { asset, crop, hotspot, alt } = resolved
   const { width, height, format, modifiers } = options
   const quality = options.quality ?? settings.quality
-  const built = buildImage(
+  const image = buildImage(
     { asset, crop, hotspot, width, height, quality, format, modifiers },
     { baseUrl: settings.baseUrl, widths: settings.widths },
   )
-  return { built, image }
+  return { ...image, alt }
 }
 
 /**
@@ -89,19 +89,19 @@ function buildFromOptions(
  * elements.
  */
 function toSizesAttr(
-  built: BuildImageResult,
+  image: BuildImageResult,
   options: SourceOptions,
   lazy: boolean,
 ): string | undefined {
   // `sizes` does nothing without a srcset, such as for SVGs or very small images.
-  if (!built.srcset) return undefined
+  if (!image.srcset) return undefined
   if (options.sizes) return options.sizes
 
   const { width, height } = options
   const hasSize = toPixels(width) !== undefined || toPixels(height) !== undefined
-  const fallback = hasSize ? `min(100vw, ${built.width}px)` : '100vw'
+  const fallback = hasSize ? `min(100vw, ${image.width}px)` : '100vw'
   // With `auto`, the browser uses the image’s real width on the page. It only applies to lazy
-  // images; browsers that don’t support it fall back to the second value.
+  // images. Browsers that don’t support it fall back to the second value.
   return lazy ? `auto, ${fallback}` : fallback
 }
 
@@ -115,8 +115,8 @@ export type SanityImage = {
   /** Returns the `<source>` attributes, or `undefined` if there’s no valid image. */
   getSourceAttrs: (options: SourceOptions) => SourceAttrs | undefined
   /**
-   * Returns a single CDN URL for an Open Graph image, CSS background or preload link, without
-   * generating a `srcset`. Returns `undefined` if there’s no valid image.
+   * Returns a single CDN URL for an Open Graph image or CSS background, without generating a
+   * `srcset`. Returns `undefined` if there’s no valid image.
    *
    * @example
    * getImageUrl(post.image, { width: 1200, height: 630, format: 'jpg' })
@@ -148,9 +148,8 @@ export function createSanityImage({
 
   return {
     getImageAttrs(options) {
-      const result = buildFromOptions(settings, options)
-      if (!result) return undefined
-      const { built, image } = result
+      const image = buildFromOptions(settings, options)
+      if (!image) return undefined
 
       const loading = options.loading ?? 'lazy'
 
@@ -160,27 +159,26 @@ export function createSanityImage({
         loading,
         decoding: options.decoding ?? 'async',
         fetchpriority: options.fetchpriority,
-        sizes: toSizesAttr(built, options, loading === 'lazy'),
-        srcset: built.srcset || undefined,
-        width: built.width,
-        height: built.height,
+        sizes: toSizesAttr(image, options, loading === 'lazy'),
+        srcset: image.srcset || undefined,
+        width: image.width,
+        height: image.height,
         alt: options.alt ?? image.alt ?? '',
-        src: built.src,
+        src: image.src,
       }
     },
 
     getSourceAttrs(options) {
-      const result = buildFromOptions(settings, options)
-      if (!result) return undefined
-      const { built } = result
+      const image = buildFromOptions(settings, options)
+      if (!image) return undefined
 
       return {
         // SVGs and single-size images have no srcset, so use their URL.
-        srcset: built.srcset || built.src,
+        srcset: image.srcset || image.src,
         // Don’t prepend `auto`: it’s invalid HTML when the `<picture>`’s `<img>` is eager.
-        sizes: toSizesAttr(built, options, false),
-        width: built.width,
-        height: built.height,
+        sizes: toSizesAttr(image, options, false),
+        width: image.width,
+        height: image.height,
       }
     },
 

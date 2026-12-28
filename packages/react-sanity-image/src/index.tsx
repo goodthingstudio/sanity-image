@@ -74,7 +74,7 @@ const imageOptionNames = new Set<string>([
   ...coreImageOptionNames.filter((name) => name !== 'fetchpriority'),
   'fetchPriority',
 ])
-const sourceOptionNames = new Set<string>(coreSourceOptionNames)
+const sourceOptionNames = /* @__PURE__ */ new Set<string>(coreSourceOptionNames)
 
 /** Splits the props into the options, and the rest, such as `className`, for the element. */
 function splitProps<Options extends object, Props extends object>(
@@ -117,8 +117,8 @@ export type SanityImage = {
    */
   getImageAttrs: (options: ImageOptions) => ImageAttrs | undefined
   /**
-   * Returns the `<source>` attributes, for custom `<picture>` markup or `<link rel="preload">`.
-   * Returns `undefined` if there’s no valid image.
+   * Returns the `<source>` attributes, for custom `<picture>` markup. Returns `undefined` if
+   * there’s no valid image.
    */
   getSourceAttrs: (options: SourceOptions) => SourceAttrs | undefined
   /**
@@ -132,7 +132,7 @@ export type SanityImage = {
 }
 
 /**
- * Creates the components for your project. Call it once, in its own file, and import them from there.
+ * Configures your Sanity project once and returns typed components and helpers.
  *
  * @example
  * export const { Image, Source, getImageUrl } = createSanityImage({

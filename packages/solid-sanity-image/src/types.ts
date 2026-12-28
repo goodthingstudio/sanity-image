@@ -74,8 +74,8 @@ export type SanityImage = {
    */
   getImageAttrs: (options: ImageOptions) => ImageAttrs | undefined
   /**
-   * Returns the `<source>` attributes, for custom `<picture>` markup or `<link rel="preload">`.
-   * Returns `undefined` if there’s no valid image.
+   * Returns the `<source>` attributes, for custom `<picture>` markup. Returns `undefined` if
+   * there’s no valid image.
    */
   getSourceAttrs: (options: SourceOptions) => SourceAttrs | undefined
   /**
