@@ -62,7 +62,7 @@ export type SourceProps = SourceOptions &
   }
 
 /** The option names of `<Image>`, using React’s `fetchPriority` instead of `fetchpriority`. */
-const imageOptionNames = new Set<string>([
+const imageOptionNames = /* @__PURE__ */ new Set<string>([
   ...coreImageOptionNames.filter((name) => name !== 'fetchpriority'),
   'fetchPriority',
 ])

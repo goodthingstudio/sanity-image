@@ -26,6 +26,12 @@ h(Image, { src: null, width: '100%' })
 h(Image, {})
 // @ts-expect-error: the component sets `srcset`.
 h(Image, { src: null, srcset: 'x.jpg 1x' })
+// @ts-expect-error: an `<img>` has no content.
+h(Image, { src: null, innerHTML: '' })
+// @ts-expect-error: an `<img>` has no content.
+h(Image, { src: null, innerText: '' })
+// @ts-expect-error: an `<img>` has no content.
+h(Image, { src: null, textContent: '' })
 
 // Other `<img>` attributes are allowed, with Vue’s types.
 h(Image, { src: null, crossorigin: 'anonymous', id: 'hero', fetchpriority: 'high' })
@@ -39,6 +45,12 @@ export const props: SourceProps = { src: null, media: 'print', id: 'wide' }
 h(Source, { src: null })
 // @ts-expect-error: the component sets `srcset`.
 h(Source, { src: null, media: 'print', srcset: 'x.jpg 1x' })
+// @ts-expect-error: a `<source>` has no content.
+h(Source, { src: null, media: 'print', innerHTML: '' })
+// @ts-expect-error: a `<source>` has no content.
+h(Source, { src: null, media: 'print', innerText: '' })
+// @ts-expect-error: a `<source>` has no content.
+h(Source, { src: null, media: 'print', textContent: '' })
 
 // Helper return types.
 expectTypeOf(getImageAttrs({ src: null, fetchpriority: 'high' })).toEqualTypeOf<

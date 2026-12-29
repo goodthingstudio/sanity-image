@@ -370,6 +370,9 @@ importers:
         specifier: workspace:*
         version: link:../sanity-image-core
     devDependencies:
+      '@solidjs/vite-plugin':
+        specifier: 'catalog:'
+        version: 3.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(@voidzero-dev/vite-plus-core@1.6.0(@types/node@24.19.5)(typescript@7.0.2)(yaml@2.9.1))(solid-js@2.0.5)
       '@solidjs/web':
         specifier: 'catalog:'
         version: 2.0.5(solid-js@2.0.5)

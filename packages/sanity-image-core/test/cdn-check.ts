@@ -6,7 +6,7 @@
  * position: R = x & 255, G = y & 255, B = (x >> 8) << 4 | (y >> 8). The image is 1002px wide to
  * test crops that fall on half pixels.
  *
- * Usage: vp run test:cdn <projectId> <dataset> <assetId>
+ * Usage: vp run sanity-image-core#test:cdn <projectId> <dataset> <assetId>
  */
 import { inflateSync } from 'node:zlib'
 import { buildImage } from '../src/builder.ts'
@@ -121,6 +121,12 @@ const cases = [
   { name: 'height alone, on a shape that does not divide evenly', height: 100 },
   { name: 'width alone, scaled', width: 333 },
   { name: 'square, scaled to 320px', width: 320, height: 320, hotspot: { x: 0.7, y: 0.5 } },
+  {
+    name: 'crop and horizontal flip (rect applied before flip)',
+    crop: { left: 0.25 },
+    width: 751,
+    modifiers: { flip: 'h' as const },
+  },
 ]
 
 for (const { name, ...input } of cases) {
@@ -143,15 +149,19 @@ for (const { name, ...input } of cases) {
   report(png.width <= rw && png.height <= rh, 'no upscaling', `rect ${rw}×${rh}`)
 
   if (png.width === rw && png.height === rh) {
-    // Not scaled, so every pixel must match the original.
+    // Not scaled, so every pixel must match the original (accounting for flip after rect).
+    const flip = params.get('flip')
+    const flipH = flip?.includes('h')
+    const flipV = flip?.includes('v')
     let wrong = 0
     let first = ''
     for (let y = 0; y < png.height; y++) {
       for (let x = 0; x < png.width; x++) {
         const [sx, sy] = coords(png.at(x, y))
-        if (sx !== rx + x || sy !== ry + y) {
-          if (!wrong)
-            first = `(${x},${y}) shows source (${sx},${sy}), expected (${rx + x},${ry + y})`
+        const ex = flipH ? rx + rw - 1 - x : rx + x
+        const ey = flipV ? ry + rh - 1 - y : ry + y
+        if (sx !== ex || sy !== ey) {
+          if (!wrong) first = `(${x},${y}) shows source (${sx},${sy}), expected (${ex},${ey})`
           wrong++
         }
       }

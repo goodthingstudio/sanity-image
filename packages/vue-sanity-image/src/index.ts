@@ -17,7 +17,12 @@ import type {
   SourceOptions,
 } from 'sanity-image-core'
 import { computed, defineComponent, h } from 'vue'
-import type { DefineSetupFnComponent, ImgHTMLAttributes, SourceHTMLAttributes } from 'vue'
+import type {
+  DefineSetupFnComponent,
+  ImgHTMLAttributes,
+  SlotsType,
+  SourceHTMLAttributes,
+} from 'vue'
 
 export { getImageDimensions, getObjectPosition, getPlaceholder } from 'sanity-image-core'
 export type {
@@ -32,16 +37,28 @@ export type {
   SourceOptions,
 } from 'sanity-image-core'
 
+/** Void elements (`<img>`, `<source>`) cannot have content, and the component sets `srcset`. */
+type ForbiddenAttrs = {
+  srcset?: never
+  innerHTML?: never
+  innerText?: never
+  textContent?: never
+}
+
+type NoSlots = SlotsType<Record<never, never>>
+
 export type ImageProps = ImageOptions &
-  Omit<ImgHTMLAttributes, keyof ImageAttrs | keyof ImageOptions> & {
-    srcset?: never
-  }
+  Omit<ImgHTMLAttributes, keyof ImageAttrs | keyof ImageOptions | keyof ForbiddenAttrs> &
+  ForbiddenAttrs
 
 export type SourceProps = SourceOptions &
-  Omit<SourceHTMLAttributes, 'media' | keyof SourceAttrs | keyof SourceOptions> & {
+  Omit<
+    SourceHTMLAttributes,
+    'media' | keyof SourceAttrs | keyof SourceOptions | keyof ForbiddenAttrs
+  > &
+  ForbiddenAttrs & {
     /** When to use this image: `(width < 48rem)`. The browser uses the first match. */
     media: string
-    srcset?: never
   }
 
 /** The components and functions returned by `createSanityImage`. */
@@ -53,7 +70,7 @@ export type SanityImage = {
    * @example
    * <Image :src="post.image" :alt="post.title" sizes="50vw" />
    */
-  Image: DefineSetupFnComponent<ImageProps>
+  Image: DefineSetupFnComponent<ImageProps, Record<never, never>, NoSlots>
   /**
    * Shows a different image or aspect ratio when `media` matches. Use it in a `<picture>`, before
    * the `<Image>`.
@@ -64,7 +81,7 @@ export type SanityImage = {
    *   <Image :src="post.image" :alt="post.title" width="1600" height="900" sizes="50vw" />
    * </picture>
    */
-  Source: DefineSetupFnComponent<SourceProps>
+  Source: DefineSetupFnComponent<SourceProps, Record<never, never>, NoSlots>
   /**
    * Returns the `<img>` attributes, for your own markup. Returns `undefined` if there’s no valid
    * image.
@@ -104,7 +121,7 @@ export function createSanityImage(options: SanityImageOptions): SanityImage {
       return () => (attrs.value ? h('img', { ...rest, ...attrs.value }) : null)
     },
     // Vue needs the prop names when it runs. The types come from `ImageProps`.
-    { name: 'Image', inheritAttrs: false, props: [...imageOptionNames] },
+    { name: 'Image', inheritAttrs: false, props: [...imageOptionNames], slots: {} as NoSlots },
   )
 
   const Source = defineComponent(
@@ -113,7 +130,7 @@ export function createSanityImage(options: SanityImageOptions): SanityImage {
       // `media` is one of the other attributes.
       return () => (attrs.value ? h('source', { ...rest, ...attrs.value }) : null)
     },
-    { name: 'Source', inheritAttrs: false, props: [...sourceOptionNames] },
+    { name: 'Source', inheritAttrs: false, props: [...sourceOptionNames], slots: {} as NoSlots },
   )
 
   return { Image, Source, getImageAttrs, getSourceAttrs, getImageUrl }

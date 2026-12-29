@@ -20,8 +20,8 @@ const { getImageAttrs, getSourceAttrs, getImageUrl } = createSanityImage({
 getImageAttrs({ src: null, sizes: 400 })
 
 // Sizes are in pixels, as numbers or strings.
-getImageAttrs({ src: null, width: 400, height: 300, quality: 80 })
-getImageAttrs({ src: null, width: '400', height: '300', quality: '80' })
+getImageAttrs({ src: null, width: 400, height: 300 })
+getImageAttrs({ src: null, width: '400', height: '300' })
 // @ts-expect-error: only pixels are allowed.
 getImageAttrs({ src: null, width: '100%' })
 // @ts-expect-error: units aren’t allowed.
@@ -33,16 +33,26 @@ getImageAttrs(options)
 getObjectPosition(null, {
   width: undefined,
   height: undefined,
-  modifiers: { bg: undefined, flip: undefined },
+  modifiers: { bg: undefined, flip: undefined, q: undefined },
 })
 getImageDimensions(null, { width: undefined, height: undefined })
-getImageUrl(null, { width: undefined, height: undefined, quality: undefined, format: undefined })
+getImageUrl(null, { width: undefined, height: undefined, format: undefined, modifiers: undefined })
 createSanityImage({ projectId: 'p', dataset: 'd', widths: undefined, quality: undefined })
 
 // Only what the CDN supports.
-getImageUrl(null, { format: 'jpg', modifiers: { bg: '#ffffff', sat: -100 } })
+getImageUrl(null, { format: 'jpg', modifiers: { bg: '#ffffff', q: 80, sat: -100 } })
 // @ts-expect-error: AVIF is only available through `'auto'`.
-getImageAttrs({ src: null, format: 'avif' })
+getImageUrl(null, { format: 'avif' })
+// @ts-expect-error: `format` is only for `getImageUrl`.
+getImageAttrs({ src: null, format: 'jpg' })
+// @ts-expect-error: `format` is only for `getImageUrl`.
+getSourceAttrs({ src: null, format: 'jpg' })
+// @ts-expect-error: per-image quality is `modifiers.q`.
+getImageAttrs({ src: null, quality: 80 })
+// @ts-expect-error: per-image quality is `modifiers.q`.
+getSourceAttrs({ src: null, quality: 80 })
+// @ts-expect-error: per-image quality is `modifiers.q`.
+getImageUrl(null, { quality: 80 })
 // @ts-expect-error: the CDN only supports `-100`.
 getImageAttrs({ src: null, modifiers: { sat: 50 } })
 
@@ -56,11 +66,13 @@ getImageAttrs({ src: null, projectId: 'p' })
 
 // The settings all images share.
 createSanityImage({ projectId: 'p', dataset: 'd', widths: [400, 800] as const, quality: 80 })
+// @ts-expect-error: `quality` is a number.
+createSanityImage({ projectId: 'p', dataset: 'd', quality: '80' })
 // @ts-expect-error: widths are numbers, in pixels.
 createSanityImage({ projectId: 'p', dataset: 'd', widths: ['400px'] })
 // @ts-expect-error: `widths` is for all images.
 getImageAttrs({ src: null, widths: [400, 800] })
-// @ts-expect-error: `format` is set per image.
+// @ts-expect-error: `format` is only for `getImageUrl`.
 createSanityImage({ projectId: 'p', dataset: 'd', format: 'webp' })
 
 // `<source>` has no `alt`.
@@ -145,7 +157,7 @@ getPlaceholder({ asset: { _id: 'image-abc-2000x1000-jpg', metadata: { lqip: null
 // Value helpers take the image first, then the options.
 getObjectPosition(null, { width: 400, height: '300', modifiers: { flip: 'h' } })
 getImageDimensions(null, { width: 400, height: '300' })
-getImageUrl(null, { width: 1200, height: 630, format: 'jpg', quality: 80 })
+getImageUrl(null, { width: 1200, height: 630, format: 'jpg', modifiers: { q: 80 } })
 // @ts-expect-error: the image is the first argument, not `src`.
 getObjectPosition({ src: null })
 // @ts-expect-error: the image is the first argument, not `src`.

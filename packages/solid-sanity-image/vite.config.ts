@@ -1,3 +1,4 @@
+import solid from '@solidjs/vite-plugin'
 import { defineConfig } from 'vite-plus'
 
 // Test against the core’s source, so an old build is never used.
@@ -17,7 +18,8 @@ export default defineConfig({
     },
   ],
   test: {
-    // Solid has separate server and browser builds, so test each one separately.
+    // Solid has separate server and browser builds, plus both the universal fallback (`index.ts`)
+    // and the compiled `"solid"` JSX entry (`solid.tsx`), so test each combination separately.
     projects: [
       {
         resolve: { alias },
@@ -28,6 +30,21 @@ export default defineConfig({
         test: {
           name: 'browser',
           include: ['src/index.client.test.ts'],
+          environment: 'happy-dom',
+          server: { deps: { inline: [/solid/] } },
+        },
+      },
+      {
+        plugins: [solid({ solid: { generate: 'ssr', hydratable: true } })],
+        resolve: { alias },
+        test: { name: 'server-jsx', include: ['src/solid.test.ts'], environment: 'node' },
+      },
+      {
+        plugins: [solid({ solid: { generate: 'dom', hydratable: true } })],
+        resolve: { alias, conditions: ['browser', 'development'] },
+        test: {
+          name: 'browser-jsx',
+          include: ['src/solid.client.test.ts'],
           environment: 'happy-dom',
           server: { deps: { inline: [/solid/] } },
         },

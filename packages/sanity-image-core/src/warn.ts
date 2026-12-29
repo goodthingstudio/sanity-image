@@ -16,7 +16,7 @@ const urlWarning = (url: string) =>
   `Skipped "${truncate(url)}": URLs aren't supported. Query \`asset\` instead of its URL, or use a plain <img> for non-Sanity images.`
 
 function warnOnce(message: string): void {
-  if (warned.has(message)) return
+  if (warned.has(message) || warned.size >= 100) return
   warned.add(message)
   console.warn(`[sanity-image] ${message}`)
 }
@@ -30,6 +30,11 @@ function describeInvalidImage(src: ImageValue): string | undefined {
   }
 
   const { asset } = src
+  if (typeof asset === 'string' && asset) {
+    return parseAssetId(asset)
+      ? `Skipped "${truncate(asset)}": \`asset\` should be an object with \`_ref\` or \`_id\`, not a string.`
+      : urlWarning(asset)
+  }
   const target: UntypedAsset = asset === undefined ? (src as UntypedAsset) : (asset ?? {})
   const id = nonEmptyString(target._ref) ?? nonEmptyString(target._id)
   if (id) {

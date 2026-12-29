@@ -1,7 +1,6 @@
 /**
- * Creates the `<img>` and `<source>` attributes and URLs for Sanity images. Used by the React, Vue
- * and Solid packages, which pass all their props: only read the options by name, because Solid
- * tracks every prop that’s read.
+ * Creates the `<img>` and `<source>` attributes and URLs for Sanity images. Solid passes all its
+ * props directly, so only read the options by name, because Solid tracks every prop that’s read.
  */
 
 import { buildImage, buildImageUrl } from './builder.ts'
@@ -10,8 +9,8 @@ import { toPixels } from './geometry.ts'
 import { resolveImage } from './image.ts'
 import type { ImageValue, ParsedAssetId, ResolvedImage } from './image.ts'
 import type {
+  ImageModifiers,
   ImageOptions,
-  ImageTransform,
   ImageUrlOptions,
   SanityImageOptions,
   SourceOptions,
@@ -21,7 +20,10 @@ import { warnInvalidImage } from './warn.ts'
 /** The default srcset widths. All images share them, so the CDN can reuse cached files. */
 const DEFAULT_WIDTHS: readonly number[] = [320, 480, 640, 960, 1280, 1600, 1920, 2560]
 
-/** The `<img>` attributes. Set them in this order, after your own, with `src` last. */
+/**
+ * The `<img>` attributes. Set them in this order, after your own, with `src` last. Skip
+ * `undefined` values (`fetchpriority`, `sizes`, `srcset`) when setting attributes by hand.
+ */
 export type ImageAttrs = {
   loading: NonNullable<ImageOptions['loading']>
   decoding: NonNullable<ImageOptions['decoding']>
@@ -34,7 +36,10 @@ export type ImageAttrs = {
   src: string
 }
 
-/** The `<source>` attributes, without `media`. */
+/**
+ * The `<source>` attributes, without `media`. Skip `undefined` values (`sizes`) when setting
+ * attributes by hand.
+ */
 export type SourceAttrs = {
   srcset: string
   sizes?: string | undefined
@@ -63,6 +68,13 @@ function resolveAsset(src: ImageValue): (ResolvedImage & { asset: ParsedAssetId 
   return { ...image, asset: image.asset }
 }
 
+/** Applies the default `quality` from `createSanityImage` unless `modifiers.q` overrides it. */
+const withDefaultQuality = (
+  modifiers: ImageModifiers | undefined,
+  quality: number | undefined,
+): ImageModifiers | undefined =>
+  quality === undefined || modifiers?.q != null ? modifiers : { ...modifiers, q: quality }
+
 /** Builds the image and keeps its resolved `alt`, or warns if it can’t. */
 function buildFromOptions(
   settings: Settings,
@@ -72,10 +84,10 @@ function buildFromOptions(
   if (!resolved) return undefined
 
   const { asset, crop, hotspot, alt } = resolved
-  const { width, height, format, modifiers } = options
-  const quality = options.quality ?? settings.quality
+  const { width, height } = options
+  const modifiers = withDefaultQuality(options.modifiers, settings.quality)
   const image = buildImage(
-    { asset, crop, hotspot, width, height, quality, format, modifiers },
+    { asset, crop, hotspot, width, height, modifiers },
     { baseUrl: settings.baseUrl, widths: settings.widths },
   )
   return { ...image, alt }
@@ -93,7 +105,8 @@ function toSizesAttr(
 ): string | undefined {
   // `sizes` does nothing without a srcset, such as for SVGs or very small images.
   if (!image.srcset) return undefined
-  if (options.sizes) return options.sizes
+  const sizes = options.sizes?.trim()
+  if (sizes) return sizes
 
   const fallback = image.hasSize ? `min(100vw, ${image.width}px)` : '100vw'
   // With `auto`, the browser uses the image’s real width on the page. It only applies to lazy
@@ -139,8 +152,12 @@ export function createSanityImage({
   if (!projectId || !dataset) {
     throw new Error('[sanity-image] `createSanityImage` needs a `projectId` and a `dataset`.')
   }
+  const resolvedWidths = toWidths(widths)
+  if (resolvedWidths.length === 0) {
+    throw new Error('[sanity-image] `widths` needs at least one positive number.')
+  }
   const baseUrl = `https://cdn.sanity.io/images/${projectId}/${dataset}/`
-  const settings: Settings = { baseUrl, widths: toWidths(widths), quality }
+  const settings: Settings = { baseUrl, widths: resolvedWidths, quality }
 
   return {
     getImageAttrs(options) {
@@ -178,15 +195,15 @@ export function createSanityImage({
       }
     },
 
-    getImageUrl(src, options: ImageTransform = {}) {
+    getImageUrl(src, options: ImageUrlOptions = {}) {
       const image = resolveAsset(src)
       if (!image) return undefined
 
       const { asset, crop, hotspot } = image
-      const { width, height, format, modifiers } = options
-      const effectiveQuality = options.quality ?? settings.quality
+      const { width, height, format } = options
+      const modifiers = withDefaultQuality(options.modifiers, settings.quality)
       return buildImageUrl(
-        { asset, crop, hotspot, width, height, quality: effectiveQuality, format, modifiers },
+        { asset, crop, hotspot, width, height, format, modifiers },
         { baseUrl: settings.baseUrl, widths: settings.widths },
       )
     },

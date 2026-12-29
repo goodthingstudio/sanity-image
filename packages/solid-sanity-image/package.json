@@ -55,6 +55,7 @@
     "sanity-image-core": "workspace:*"
   },
   "devDependencies": {
+    "@solidjs/vite-plugin": "catalog:",
     "@solidjs/web": "catalog:",
     "@types/node": "catalog:",
     "happy-dom": "catalog:",

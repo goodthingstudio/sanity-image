@@ -103,6 +103,12 @@ describe('createSanityImage', () => {
     it('uses the defaults when undefined', () => {
       expect(create(undefined).getImageAttrs({ src: photo })).toEqual(getImageAttrs({ src: photo }))
     })
+
+    it('throws when widths has no positive numbers', () => {
+      for (const widths of [[], [0, -5, Number.NaN]]) {
+        expect(() => create(widths)).toThrow('`widths` needs at least one positive number')
+      }
+    })
   })
 
   describe('quality', () => {
@@ -117,11 +123,13 @@ describe('createSanityImage', () => {
       expect(create().getImageUrl(photo, { width: 400 })).toContain('&q=80&')
     })
 
-    it('is overridden by the quality of an image, even 0', () => {
-      expect(create().getImageAttrs({ src: photo, quality: 60 })?.src).toContain('&q=60&')
-      expect(create().getImageAttrs({ src: photo, quality: 0 })?.src).toContain('&q=0&')
-      expect(create().getSourceAttrs({ src: photo, quality: 60 })?.srcset).not.toContain('q=80')
-      expect(create().getImageUrl(photo, { quality: 60 })).toContain('&q=60&')
+    it('is overridden by modifiers.q on an image, even 0', () => {
+      expect(create().getImageAttrs({ src: photo, modifiers: { q: 60 } })?.src).toContain('&q=60&')
+      expect(create().getImageAttrs({ src: photo, modifiers: { q: 0 } })?.src).toContain('&q=1&')
+      expect(create().getSourceAttrs({ src: photo, modifiers: { q: 60 } })?.srcset).not.toContain(
+        'q=80',
+      )
+      expect(create().getImageUrl(photo, { modifiers: { q: 60 } })).toContain('&q=60&')
     })
 
     it('is left to the CDN when neither is set', () => {
@@ -131,7 +139,7 @@ describe('createSanityImage', () => {
 })
 
 it('only reads its own options', () => {
-  // The framework packages pass all their props, and Solid tracks every prop that’s read.
+  // Solid passes all its props, and tracks every prop that’s read.
   const read = new Set<string | symbol>()
   const props = new Proxy(
     { src: { asset: { _ref: id }, hotspot: { x: 0.2, y: 0.5 } }, class: 'x', id: 'y' },
@@ -187,7 +195,7 @@ describe('getImageAttrs', () => {
     const attrs = getImageAttrs({
       src: photo,
       alt: '',
-      quality: 50,
+      modifiers: { q: 50 },
       width: 800,
       height: 800,
     })!
@@ -210,6 +218,9 @@ describe('getImageAttrs', () => {
     expect(getImageAttrs({ src: withField })?.alt).toBe('From field')
     expect(getImageAttrs({ src: withAsset })?.alt).toBe('From asset')
     expect(getImageAttrs({ src: withField, alt: 'Given' })?.alt).toBe('Given')
+    expect(getImageAttrs({ src: withField, alt: null })?.alt).toBe('From field')
+    expect(getImageAttrs({ src: withAsset, alt: null })?.alt).toBe('From asset')
+    expect(getImageAttrs({ src: photo, alt: null })?.alt).toBe('')
     expect(getImageAttrs({ src: withField, alt: '' })?.alt).toBe('')
     expect(getImageAttrs({ src: withAsset, alt: '' })?.alt).toBe('')
     expect(getImageAttrs({ src: photo })?.alt).toBe('')
@@ -238,18 +249,19 @@ describe('getImageAttrs', () => {
     expect(sizes({ width: 5000 })).toBe('auto, min(100vw, 2000px)')
     expect(sizes({})).toBe('auto, 100vw')
     expect(sizes({ sizes: '' })).toBe('auto, 100vw')
+    expect(sizes({ sizes: '   ' })).toBe('auto, 100vw')
   })
 
   it('accepts numbers as strings', () => {
     const image = { src: photo }
-    const fromNumbers = getImageAttrs({ ...image, width: 400, height: 300, quality: 80 })
-    const fromStrings = getImageAttrs({ ...image, width: '400', height: '300', quality: '80' })
+    const fromNumbers = getImageAttrs({ ...image, width: 400, height: 300 })
+    const fromStrings = getImageAttrs({ ...image, width: '400', height: '300' })
     expect(fromStrings).toEqual(fromNumbers)
     expect(fromStrings).toMatchObject({ width: 400, height: 300 })
   })
 
   it('ignores null options', () => {
-    const empty = { width: null, height: null, quality: null, sizes: null }
+    const empty = { width: null, height: null, sizes: null, modifiers: null }
     const attrs = getImageAttrs({ src: photo, ...(empty as object) })
     expect(attrs).toEqual(getImageAttrs({ src: photo }))
   })
@@ -267,15 +279,6 @@ describe('getImageAttrs', () => {
       width: 120,
       height: 120,
     })
-  })
-
-  it('uses the requested format instead of auto', () => {
-    const og = { src: photo, width: 1200, height: 630 }
-    const params = (src: string) => Object.fromEntries(new URL(src).searchParams)
-    const jpg = params(getImageAttrs({ ...og, format: 'jpg' })!.src)
-    expect(jpg).toMatchObject({ fm: 'jpg', w: '1200', h: '630' })
-    expect(jpg).not.toHaveProperty('auto')
-    expect(params(getImageAttrs(og)!.src).auto).toBe('format')
   })
 
   it("returns undefined without an image, and doesn't warn", () => {
@@ -328,7 +331,6 @@ describe('getImageUrl', () => {
     const og = getImageUrl(photo, {
       width: 1200,
       height: 630,
-      format: 'jpg',
       modifiers: { bg: '#fff' },
     })
     expect(og).toBe(
@@ -336,12 +338,19 @@ describe('getImageUrl', () => {
         src: photo,
         width: 1200,
         height: 630,
-        format: 'jpg',
         modifiers: { bg: '#fff' },
       })?.src,
     )
     expect(getImageUrl(photo)).toBe(getImageAttrs({ src: photo })?.src)
     expect(warn).not.toHaveBeenCalled()
+  })
+
+  it('uses the requested format instead of auto', () => {
+    const params = (src: string) => Object.fromEntries(new URL(src).searchParams)
+    const jpg = params(getImageUrl(photo, { width: 1200, height: 630, format: 'jpg' })!)
+    expect(jpg).toMatchObject({ fm: 'jpg', w: '1200', h: '630' })
+    expect(jpg).not.toHaveProperty('auto')
+    expect(params(getImageUrl(photo, { width: 1200, height: 630 })!).auto).toBe('format')
   })
 
   it('returns undefined without a valid image', () => {
@@ -389,13 +398,19 @@ describe('warnings', () => {
     ])
   })
 
-  it('warns about an asset without its image, or without its ID', () => {
+  it('warns about an asset without its image, without its ID, or passed as a string', () => {
     // The types don’t allow these.
     expect(getImageAttrs({ src: { _ref: id } as never })).toBeUndefined()
     expect(getImageAttrs({ src: { asset: { metadata: {} } } as never })).toBeUndefined()
+    expect(getImageAttrs({ src: { asset: id } as never })).toBeUndefined()
+    expect(getImageAttrs({ src: { asset: url } as never })).toBeUndefined()
     expect(messages()).toEqual([
       expect.stringContaining(`Skipped "${id}": expected an image field, not \`image.asset\`.`),
       expect.stringContaining('its `asset` has no `_id` or `_ref`'),
+      expect.stringContaining(
+        `Skipped "${id}": \`asset\` should be an object with \`_ref\` or \`_id\`, not a string.`,
+      ),
+      expect.stringContaining(`Skipped "${url}": URLs aren't supported.`),
     ])
   })
 

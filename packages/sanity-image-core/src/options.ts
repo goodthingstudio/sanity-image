@@ -10,11 +10,12 @@ export type NumericValue = number | `${number}`
 
 export type ImageFormat = 'gif' | 'jpg' | 'pjpg' | 'png' | 'webp'
 
-/** Sanity’s URL parameters for background colour, blur, flip, saturation and sharpening. */
+/** Sanity’s URL parameters for background colour, blur, flip, quality, saturation and sharpening. */
 export type ImageModifiers = {
   /**
-   * Background colour for transparent images (for example when converting a PNG or SVG to JPG):
-   * 3, 4, 6 or 8 hex digits, with or without `#`, such as `'#ffffff'` or `'fff'`.
+   * Background colour for transparent images (for example when converting a PNG to JPG): 3, 4, 6
+   * or 8 hex digits (`RGB`, `ARGB`, `RRGGBB`, or `AARRGGBB`, with alpha first, unlike CSS), with
+   * or without `#`, such as `'#ffffff'` or `'fff'`.
    */
   bg?: string | undefined
   /**
@@ -24,13 +25,15 @@ export type ImageModifiers = {
   blur?: number | undefined
   /** Flip horizontally, vertically or both. */
   flip?: 'h' | 'v' | 'hv' | undefined
+  /** Image quality, 0–100. Overrides the `quality` of `createSanityImage`, or the CDN’s default. */
+  q?: number | undefined
   /** `-100` for greyscale, the only value the CDN supports. */
   sat?: -100 | undefined
   /** Sharpen, 1–100, or 0 for none. */
   sharp?: number | undefined
 }
 
-/** How the CDN transforms the image: its size, quality, format and modifiers. */
+/** How the CDN transforms the image: its size and modifiers. */
 export type ImageTransform = {
   /**
    * The largest width the image is displayed at, in pixels: `400` or `'400'`. The srcset goes up
@@ -43,16 +46,7 @@ export type ImageTransform = {
    * hotspot.
    */
   height?: NumericValue | undefined
-  /** Image quality, 0–100. Defaults to the `quality` of `createSanityImage`, or else the CDN’s. */
-  quality?: NumericValue | undefined
-  /**
-   * Format served to all browsers, or `'auto'` for the best each supports, such as AVIF or WebP.
-   * SVGs are always served as uploaded. Use `'png'` (or set `modifiers.bg`) for transparent images,
-   * because a JPG is black where they’re transparent.
-   * @default 'auto'
-   */
-  format?: ImageFormat | 'auto' | undefined
-  /** Background colour, blur, flip, saturation and sharpening, such as `{ sat: -100 }` for greyscale. */
+  /** Background colour, blur, flip, quality, saturation and sharpening, such as `{ sat: -100 }` for greyscale. */
   modifiers?: ImageModifiers | undefined
 }
 
@@ -68,8 +62,8 @@ export type SanityImageOptions = {
    * @default [320, 480, 640, 960, 1280, 1600, 1920, 2560]
    */
   widths?: readonly number[] | undefined
-  /** The `quality` of images that don’t set their own, 0–100. If not set, the CDN decides. */
-  quality?: NumericValue | undefined
+  /** The `quality` of images that don’t set `modifiers.q`, 0–100. If not set, the CDN decides. */
+  quality?: number | undefined
 }
 
 /** Shared options of `<Image>`, `<Source>`, `getImageAttrs` and `getSourceAttrs`. */
@@ -103,7 +97,15 @@ export type ImageOptions = BaseElementOptions & {
 }
 
 /** The options of `getImageUrl`. */
-export type ImageUrlOptions = ImageTransform
+export type ImageUrlOptions = ImageTransform & {
+  /**
+   * Output format, or `'auto'` for the best format the client supports (such as AVIF or WebP).
+   * SVGs are always served as uploaded. Use `'png'` (or set `modifiers.bg`) for transparent
+   * images, because a JPG is black where they’re transparent.
+   * @default 'auto'
+   */
+  format?: ImageFormat | 'auto' | undefined
+}
 
 /** The options of `getImageDimensions`: pass the same values as for the image. */
 export type ImageDimensionsOptions = Pick<ImageTransform, 'width' | 'height'>
@@ -118,15 +120,7 @@ export type PlaceholderOptions = Pick<ImageTransform, 'width' | 'height' | 'modi
 // they aren’t used. A type test checks that no option is missing.
 
 /** The option names of `<Source>`. */
-export const sourceOptionNames = [
-  'src',
-  'width',
-  'height',
-  'quality',
-  'format',
-  'modifiers',
-  'sizes',
-] as const
+export const sourceOptionNames = ['src', 'width', 'height', 'modifiers', 'sizes'] as const
 
 /** The option names of `<Image>`. */
 export const imageOptionNames = [

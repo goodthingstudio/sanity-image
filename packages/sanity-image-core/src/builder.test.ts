@@ -226,12 +226,11 @@ describe('crop and hotspot', () => {
 })
 
 describe('params', () => {
-  it('adds the quality, format and modifiers to the URL', () => {
+  it('adds the format and modifiers to the URL', () => {
     const image = build({
       width: 400,
-      quality: 60,
       format: 'webp',
-      modifiers: { bg: '#ffffff', sat: -100, flip: 'h', blur: 20, sharp: 10 },
+      modifiers: { bg: '#ffffff', q: 60, sat: -100, flip: 'h', blur: 20, sharp: 10 },
     })
     // Always in the same order, so the same image has the same URL.
     expect(new URL(image.src).search).toBe(
@@ -265,8 +264,8 @@ describe('params', () => {
   })
 
   it('returns the same URLs for any order of options', () => {
-    const a = build({ width: 400, quality: 60, modifiers: { sharp: 10, blur: 20 } })
-    const b = build({ modifiers: { blur: 20, sharp: 10 }, quality: 60, width: 400 })
+    const a = build({ width: 400, modifiers: { sharp: 10, q: 60, blur: 20 } })
+    const b = build({ modifiers: { blur: 20, q: 60, sharp: 10 }, width: 400 })
     expect(a).toEqual(b)
   })
 
@@ -274,26 +273,26 @@ describe('params', () => {
     expect(params(build({ width: 1000 / 3 }).src)).toEqual({ auto: 'format', w: '333' })
   })
 
-  it('keeps a quality of 0, and leaves out an empty one', () => {
-    expect(params(build({ width: 400, quality: 0 }).src).q).toBe('0')
-    for (const quality of [null, undefined, '']) {
-      const image = build({ width: 400, quality: quality as undefined })
+  it('clamps a quality of 0 to 1, and leaves out an empty one', () => {
+    expect(params(build({ width: 400, modifiers: { q: 0 } }).src).q).toBe('1')
+    for (const q of [null, undefined]) {
+      const image = build({ width: 400, modifiers: { q: q as undefined } })
       expect(params(image.src)).not.toHaveProperty('q')
     }
   })
 
   it('only sends whole numbers the CDN accepts', () => {
     // It returns a 400 error for any other.
-    const sent = (quality: number, amount: number) => {
-      const modifiers = { blur: amount, sharp: amount }
-      const { q, blur, sharp } = params(build({ width: 400, quality, modifiers }).src)
-      return [q, blur, sharp]
+    const sent = (q: number, amount: number) => {
+      const modifiers = { q, blur: amount, sharp: amount }
+      const { q: sentQ, blur, sharp } = params(build({ width: 400, modifiers }).src)
+      return [sentQ, blur, sharp]
     }
     expect(sent(80.5, 2.4)).toEqual(['81', '2', '2'])
     expect(sent(120, 9999)).toEqual(['100', '2000', '100'])
-    expect(sent(-1, 0.2)).toEqual(['0', '1', '1'])
-    // 0 turns a modifier off.
-    expect(sent(0, 0)).toEqual(['0', undefined, undefined])
+    expect(sent(-1, 0.2)).toEqual(['1', '1', '1'])
+    // 0 turns a modifier off, and clamps quality to 1 (the CDN ignores `q=0`).
+    expect(sent(0, 0)).toEqual(['1', undefined, undefined])
     expect(sent(Number.NaN, -5)).toEqual([undefined, undefined, undefined])
   })
 

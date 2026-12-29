@@ -67,20 +67,19 @@ describe('Image', () => {
       h(Image, { src: photo, alt: '', width: 400, height: 300 }),
     )
     const fromStrings = await render(() =>
-      h(Image, { src: photo, alt: '', width: '400', height: '300', quality: '80' }),
+      h(Image, { src: photo, alt: '', width: '400', height: '300' }),
     )
     expect(attrsOf(fromStrings, 'img')).toMatchObject({ width: '400', height: '300' })
-    expect(attrsOf(fromStrings, 'img').src).toContain('q=80')
     expect(attrsOf(fromNumbers, 'img')).toMatchObject({ width: '400', height: '300' })
     expect(warn).not.toHaveBeenCalled()
     warn.mockRestore()
   })
 
   it('only passes other attributes to the img', async () => {
-    const props = { src: photo, alt: '', class: 'rounded', 'data-test': 'x', quality: 50 }
+    const props = { src: photo, alt: '', class: 'rounded', 'data-test': 'x', modifiers: { q: 50 } }
     const attrs = attrsOf(await render(() => h(Image, props)), 'img')
     expect(attrs).toMatchObject({ class: 'rounded', 'data-test': 'x' })
-    expect(attrs).not.toHaveProperty('quality')
+    expect(attrs).not.toHaveProperty('modifiers')
     expect(attrs.src).toContain('q=50')
   })
 
@@ -113,7 +112,7 @@ describe('Source', () => {
   })
 
   it('only passes other attributes to the source, and never replaces its srcset', async () => {
-    const props = { src: photo, media: 'print', quality: 50, id: 'x', srcset: 'x.jpg' }
+    const props = { src: photo, media: 'print', modifiers: { q: 50 }, id: 'x', srcset: 'x.jpg' }
     const attrs = attrsOf(await render(() => h(Source, props as never)), 'source')
     expect(Object.keys(attrs).sort()).toEqual(
       ['height', 'id', 'media', 'sizes', 'srcset', 'width'].sort(),
@@ -141,9 +140,10 @@ describe('getImageAttrs, getSourceAttrs and getImageUrl', () => {
     expect(source.srcset).toContain(' 1600w')
     expect(getSourceAttrs({ src: null })).toBeUndefined()
 
-    expect(getImageUrl(photo, { width: 1200, height: 630, format: 'jpg' })).toBe(
-      getImageAttrs({ src: photo, alt: '', width: 1200, height: 630, format: 'jpg' })?.src,
+    expect(getImageUrl(photo, { width: 1200, height: 630 })).toBe(
+      getImageAttrs({ src: photo, alt: '', width: 1200, height: 630 })?.src,
     )
+    expect(getImageUrl(photo, { width: 1200, height: 630, format: 'jpg' })).toContain('fm=jpg')
     expect(getImageUrl(null)).toBeUndefined()
   })
 })

@@ -81,9 +81,8 @@ Returns `{ getImageAttrs, getSourceAttrs, getImageUrl }`.
 | `src`             | required                             | Sanity image field (`image` or `image { ..., asset-> }`).                         |
 | `width`, `height` | none                                 | Max display size in pixels. One scales, both crop around the hotspot focal point. |
 | `sizes`           | `100vw` or `min(100vw, <width>px)`   | Used as-is when set. Lazy `<img>` defaults prepend `auto, `.                      |
-| `quality`         | CDN default                          | `0`–`100`.                                                                        |
-| `format`          | `'auto'`                             | `'auto'`, `'gif'`, `'jpg'`, `'pjpg'`, `'png'`, `'webp'`.                          |
-| `modifiers`       | none                                 | `{ bg, blur, flip, sat, sharp }`.                                                 |
+| `format`          | `'auto'`                             | `getImageUrl` only. `'auto'`, `'gif'`, `'jpg'`, `'pjpg'`, `'png'`, `'webp'`.      |
+| `modifiers`       | none                                 | `{ bg, blur, flip, q, sat, sharp }`.                                              |
 | `alt`             | `image.alt` → `asset.altText` → `''` | `getImageAttrs` only. Non-string `alt` fields (e.g. translations) are ignored.    |
 | `loading`         | `'lazy'`                             | `getImageAttrs` only.                                                             |
 | `decoding`        | `'async'`                            | `getImageAttrs` only.                                                             |
@@ -91,7 +90,14 @@ Returns `{ getImageAttrs, getSourceAttrs, getImageUrl }`.
 
 For `getPlaceholder`, include preview metadata in your query: `image { ..., asset->{ _id, metadata { lqip, isOpaque } } }`.
 
+When setting attributes by hand (for example with `setAttribute`), skip `undefined` values (`srcset`, `sizes`, `fetchpriority`) so the browser doesn’t receive literal `"undefined"` attributes.
+
 All options and types, such as `ImageValue`, `SanityImageOptions`, `ImageOptions`, `SourceOptions`, and `ImageDimensions`, include full JSDoc in the TypeScript definitions. For custom framework adapters, `imageOptionNames` and `sourceOptionNames` are also exported.
+
+## Good to know
+
+- **Lazy [`sizes="auto"`](https://html.spec.whatwg.org/multipage/rendering.html#img-contain-size)**: Lazy images without `sizes` default to `auto, …`. If your CSS sets `width: auto`, browsers fall back to 300px, so set a width or pass an explicit `sizes`.
+- **Hex `modifiers.bg` alpha order**: 4- and 8-digit hex colours on Sanity’s CDN use `ARGB` and `AARRGGBB` (alpha first, unlike CSS).
 
 ## Credits
 

@@ -2,12 +2,12 @@
  * Builds the `src`, `srcset` and size of an image on Sanity’s CDN.
  */
 
-import { clamp, isBitmap, resolveSize, scaleHeight, toNumber } from './geometry.ts'
+import { clamp, isBitmap, resolveSize, scaleHeight } from './geometry.ts'
 import type { ResolvedSize } from './geometry.ts'
 import type { CropValue, HotspotValue, ParsedAssetId } from './image.ts'
-import type { ImageTransform, NumericValue } from './options.ts'
+import type { ImageUrlOptions } from './options.ts'
 
-export type BuildImageInput = ImageTransform & {
+export type BuildImageInput = ImageUrlOptions & {
   /** The parts of the asset ID, from `parseAssetId` or `resolveImage`. */
   asset: ParsedAssetId
   crop?: CropValue | null | undefined
@@ -33,10 +33,11 @@ export type BuildImageResult = {
 
 // The CDN returns a 400 error for a decimal, or a value outside its range.
 
-/** Turns a quality into a whole number from 0 to 100. */
-function toQuality(value: NumericValue | null | undefined): number | undefined {
-  const quality = toNumber(value)
-  return quality === undefined ? undefined : clamp(Math.round(quality), 0, 100)
+/** Turns a quality into a whole number from 1 to 100 (the CDN ignores `q=0` and uses its default). */
+function toQuality(value: number | null | undefined): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? clamp(Math.round(value), 1, 100)
+    : undefined
 }
 
 /** Turns a blur or sharpening into a whole number from 1 to `max`. Returns `undefined` for 0. */
@@ -84,7 +85,7 @@ function createUrlBuilder(input: BuildImageInput, fileUrl: string, size: Resolve
   const rawFormat = input.format === 'auto' ? undefined : input.format
   const fm = rawFormat ? encodeURIComponent(rawFormat) : undefined
   const isCropped = region.width !== original.width || region.height !== original.height
-  const q = toQuality(input.quality)
+  const q = toQuality(modifiers?.q)
   const sat = toSat(modifiers?.sat)
   const sharp = toModifierAmount(modifiers?.sharp, 100)
   const rect = isCropped ? `${region.x},${region.y},${region.width},${region.height}` : undefined

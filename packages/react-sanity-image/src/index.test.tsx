@@ -58,11 +58,18 @@ describe('Image', () => {
 
   it('only passes other props to the img', () => {
     const html = renderToStaticMarkup(
-      <Image src={photo} alt="" sizes="50vw" className="rounded" data-test="x" quality={50} />,
+      <Image
+        src={photo}
+        alt=""
+        sizes="50vw"
+        className="rounded"
+        data-test="x"
+        modifiers={{ q: 50 }}
+      />,
     )
     const attrs = attrsOf(html, 'img')
     expect(attrs).toMatchObject({ class: 'rounded', 'data-test': 'x' })
-    expect(attrs).not.toHaveProperty('quality')
+    expect(attrs).not.toHaveProperty('modifiers')
     expect(attrs.src).toContain('q=50')
   })
 
@@ -89,7 +96,7 @@ describe('Source', () => {
   })
 
   it('only passes other props to the source, and never replaces its srcset', () => {
-    const props = { src: photo, media: 'print', quality: 50, id: 'x', srcSet: 'x.jpg' }
+    const props = { src: photo, media: 'print', modifiers: { q: 50 }, id: 'x', srcSet: 'x.jpg' }
     const attrs = attrsOf(renderToStaticMarkup(<Source {...props} />), 'source')
     expect(Object.keys(attrs).sort()).toEqual(
       ['height', 'id', 'media', 'sizes', 'srcSet', 'width'].sort(),
@@ -134,10 +141,10 @@ describe('getSourceAttrs and getImageUrl', () => {
   })
 
   it('returns a single URL for an image', () => {
-    const url = getImageUrl(photo, { width: 1200, height: 630, format: 'jpg' })
-    expect(url).toBe(
-      getImageAttrs({ src: photo, alt: '', width: 1200, height: 630, format: 'jpg' })?.src,
+    expect(getImageUrl(photo, { width: 1200, height: 630 })).toBe(
+      getImageAttrs({ src: photo, alt: '', width: 1200, height: 630 })?.src,
     )
+    expect(getImageUrl(photo, { width: 1200, height: 630, format: 'jpg' })).toContain('fm=jpg')
     expect(getImageUrl(null)).toBeUndefined()
   })
 })

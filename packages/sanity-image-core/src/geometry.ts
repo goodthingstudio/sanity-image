@@ -45,19 +45,15 @@ export const clamp = (value: number, min: number, max: number) =>
 const fractionToPixels = (value: number | null | undefined, size: number) =>
   typeof value === 'number' && Number.isFinite(value) ? clamp(value, 0, 1) * size : undefined
 
-/** Reads a number. Returns `undefined` if it isn’t one, or if it’s empty. */
-export function toNumber(value: NumericValue | null | undefined): number | undefined {
-  const number = typeof value === 'string' && value ? Number(value) : value
-  return typeof number === 'number' && Number.isFinite(number) ? number : undefined
-}
-
 /**
  * Rounds a size to whole pixels, as the CDN needs. Returns `undefined` if it isn’t a positive
  * number.
  */
 export function toPixels(value: NumericValue | null | undefined): number | undefined {
-  const size = toNumber(value)
-  return size && size > 0 ? Math.max(1, Math.round(size)) : undefined
+  const size = typeof value === 'string' && value ? Number(value) : value
+  return typeof size === 'number' && Number.isFinite(size) && size > 0
+    ? Math.max(1, Math.round(size))
+    : undefined
 }
 
 /** The formats made of pixels. Sanity gives some AVIF uploads an ID that ends in `heif`. */

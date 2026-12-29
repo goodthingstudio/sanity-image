@@ -75,6 +75,8 @@ export function Hero(props: { post: Post }) {
       src={props.post.image}
       alt={props.post.title}
       sizes="100vw"
+      loading="eager"
+      fetchpriority="high"
       style={{
         width: '100%',
         height: '80vh',
@@ -122,9 +124,7 @@ Returns `{ Image, Source, getImageUrl, getImageAttrs, getSourceAttrs }`.
 | `src`             | required                             | Sanity image field (`image` or `image { ..., asset-> }`). Not a URL.              |
 | `width`, `height` | none                                 | Max display size in pixels. One scales, both crop around the hotspot focal point. |
 | `sizes`           | `100vw` or `min(100vw, <width>px)`   | Used as-is when set. Lazy `<img>` defaults prepend `auto, `.                      |
-| `quality`         | CDN default                          | `0`–`100`.                                                                        |
-| `format`          | `'auto'`                             | `'auto'`, `'gif'`, `'jpg'`, `'pjpg'`, `'png'`, `'webp'`.                          |
-| `modifiers`       | none                                 | `{ bg, blur, flip, sat, sharp }`.                                                 |
+| `modifiers`       | none                                 | `{ bg, blur, flip, q, sat, sharp }`.                                              |
 | `alt`             | `image.alt` → `asset.altText` → `''` | `<Image>` only. Non-string `alt` fields are ignored.                              |
 | `loading`         | `'lazy'`                             | `<Image>` only. Use `'eager'` + `fetchpriority="high"` for the main LCP image.    |
 | `decoding`        | `'async'`                            | `<Image>` only.                                                                   |
@@ -133,7 +133,7 @@ Returns `{ Image, Source, getImageUrl, getImageAttrs, getSourceAttrs }`.
 
 ### Standalone helpers
 
-Imported directly from `solid-sanity-image`, no project config needed. If `<Image>` uses `width`, `height`, or `modifiers`, pass them as the second argument:
+Imported directly from `solid-sanity-image`, no project config needed. Pass the same `width` and `height` as `<Image>`, and `modifiers` for `getObjectPosition` and `getPlaceholder`:
 
 | Function                              | Returns                                                                       |
 | ------------------------------------- | ----------------------------------------------------------------------------- |
