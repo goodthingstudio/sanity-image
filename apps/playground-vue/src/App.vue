@@ -19,7 +19,7 @@ const sizes = '(width >= 48rem) 50vw, 100vw'
 </script>
 
 <template>
-  <h1>vue-sanity-image</h1>
+  <h1>Vue Sanity Image</h1>
   <main>
     <figure>
       <figcaption>The editor's crop</figcaption>

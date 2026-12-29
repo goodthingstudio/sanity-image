@@ -19,7 +19,7 @@ const sizes = '(width >= 48rem) 50vw, 100vw'
 export function App() {
   return (
     <>
-      <h1>solid-sanity-image</h1>
+      <h1>Solid Sanity Image</h1>
       <main>
         <figure>
           <figcaption>The editor's crop</figcaption>
