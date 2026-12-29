@@ -2,11 +2,9 @@ name: Release
 
 # With changesets on main, opens or updates a “Version Packages” pull request. Once that’s merged,
 # publishes the new versions to npm.
-#
-# Only runs by hand until the first release, so pushing doesn’t publish. To release on every push
-# to main, replace `workflow_dispatch` with `push: { branches: [main] }`.
 on:
-  workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions: {}
 
