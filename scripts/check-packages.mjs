@@ -92,14 +92,13 @@ for (const name of readdirSync(packagesDir).sort()) {
 
 // Verify `solid-sanity-image`'s `"solid"` JSX entry compiles cleanly with `@solidjs/vite-plugin`
 // and avoids pulling in Solid's `dynamic` runtime.
-const playgroundSolid = resolve(root, 'apps/playground-solid')
+const exampleSolid = resolve(root, 'examples/solid')
 const solidPluginModule = await import(
-  pathToFileURL(resolve(playgroundSolid, 'node_modules/@solidjs/vite-plugin/dist/esm/index.mjs'))
-    .href
+  pathToFileURL(resolve(exampleSolid, 'node_modules/@solidjs/vite-plugin/dist/esm/index.mjs')).href
 )
 const result = await build({
   configFile: false,
-  root: playgroundSolid,
+  root: exampleSolid,
   logLevel: 'silent',
   plugins: [solidPluginModule.default()],
   build: { write: false, minify: false },

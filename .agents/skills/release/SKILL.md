@@ -16,7 +16,7 @@ automated publishing via `.github/workflows/release.yml` (npm Trusted Publishing
 
 - **Add a changeset** for any change that affects published package behavior, types, exports,
   dependencies, or package READMEs under `packages/*`.
-- **Skip a changeset** for internal-only changes (playgrounds in `apps/*`, CI workflows,
+- **Skip a changeset** for internal-only changes (examples in `examples/*`, CI workflows,
   `scripts/*`, tests with no runtime/type change, `CONTRIBUTING.md`, `.agents/*`).
 
 ## 2. Choose the bump type
@@ -51,7 +51,7 @@ vp run ready
 ```
 
 This runs formatting, lint, typechecking (`vp check`), all unit/SSR/browser/JSX tests, package and
-playground builds, and `scripts/check-packages.mjs` (`pnpm pack --dry-run` tarball checks).
+example builds, and `scripts/check-packages.mjs` (`pnpm pack --dry-run` tarball checks).
 
 ## 5. Automated release flow (do not edit versions manually)
 

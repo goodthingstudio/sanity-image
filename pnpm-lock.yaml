@@ -243,7 +243,7 @@ importers:
         specifier: 'catalog:'
         version: 1.6.0(@types/node@24.19.5)(@vitest/ui@5.1.0)(happy-dom@21.0.4)(typescript@7.0.2)(yaml@2.9.1)
 
-  apps/playground-react:
+  examples/react:
     dependencies:
       react:
         specifier: 'catalog:'
@@ -274,7 +274,7 @@ importers:
         specifier: 'catalog:'
         version: 1.6.0(@types/node@24.19.5)(@vitest/ui@5.1.0)(happy-dom@21.0.4)(typescript@7.0.2)(yaml@2.9.1)
 
-  apps/playground-solid:
+  examples/solid:
     dependencies:
       '@solidjs/web':
         specifier: 'catalog:'
@@ -299,7 +299,7 @@ importers:
         specifier: 'catalog:'
         version: 1.6.0(@types/node@24.19.5)(@vitest/ui@5.1.0)(happy-dom@21.0.4)(typescript@7.0.2)(yaml@2.9.1)
 
-  apps/playground-vue:
+  examples/vue:
     dependencies:
       vue:
         specifier: 'catalog:'

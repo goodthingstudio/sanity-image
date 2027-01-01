@@ -3,5 +3,5 @@
   "access": "public",
   "baseBranch": "main",
   "fixed": [["sanity-image-core", "react-sanity-image", "solid-sanity-image", "vue-sanity-image"]],
-  "ignore": ["playground-react", "playground-solid", "playground-vue"]
+  "ignore": ["example-react", "example-solid", "example-vue"]
 }

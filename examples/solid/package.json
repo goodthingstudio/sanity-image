@@ -1,6 +1,5 @@
 {
-  "name": "playground-solid",
-  "version": "0.0.0",
+  "name": "example-solid",
   "private": true,
   "type": "module",
   "scripts": {
